@@ -18,6 +18,7 @@ final readonly class SystemHealthService
     public function __construct(
         private Database $db,
         private Settings $settings,
+        private FileService $files,
     ) {}
 
     /**
@@ -37,6 +38,9 @@ final readonly class SystemHealthService
             'sign_in_configured' => $this->settings->auth !== null,
             'email_configured' => false,
             'queue_backlog' => (int) $this->db->value("SELECT COUNT(*) FROM email_outbox WHERE status = 'queued'"),
+            // A9-6: clamav | testing (never production-safe) | none (uploads wait in quarantine) | not_configured
+            'file_scanning' => $this->files->scannerMode(),
+            'file_storage_writable' => $this->settings->files !== null && (!is_dir($this->settings->files->storagePath) || is_writable($this->settings->files->storagePath)),
         ];
     }
 }
