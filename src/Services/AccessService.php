@@ -30,6 +30,11 @@ use Ehf\Api\Repositories\AccountRepository;
  */
 final readonly class AccessService
 {
+    /** R9 (approved): codes for changing approved hours — explicit, named, time-limited grants only. */
+    public const array APPROVED_HOURS_CODES = ['hours.approved.correct', 'hours.approved.void'];
+
+    public const int APPROVED_HOURS_MAX_DAYS = 90;
+
     public function __construct(
         private Database $db,
         private AccessRepository $access,
@@ -165,11 +170,20 @@ final readonly class AccessService
             if ($expiresAt !== null && $expiresAt <= $this->clock->now()) {
                 throw new ApiException(ErrorCode::ValidationFailed, details: [new ErrorDetail('expires_at', 'past', 'Must be in the future.')]);
             }
+            if (\in_array($code, self::APPROVED_HOURS_CODES, true) && ($expiresAt === null || $expiresAt > $this->clock->now()->modify('+' . self::APPROVED_HOURS_MAX_DAYS . ' days'))) {
+                // R9 as decided by the owner: time-limited authority, at most 90 days; renewal is a new grant.
+                throw new ApiException(ErrorCode::ValidationFailed, details: [new ErrorDetail('expires_at', 'required_within_90_days', 'This permission needs an expiry no more than 90 days ahead.')]);
+            }
 
             return $this->db->transaction(function () use ($actor, $userId, $code, $permission, $scopeType, $projectId, $reason, $expiresAt, $context): array {
                 $this->existingUser($userId, true);
                 if (Row::string($permission, 'category') === 'operational' && $this->access->holdsActiveRole($userId, PermissionResolver::TECHNICAL_MANAGER)) {
                     throw new ApiException(ErrorCode::UseOperationalException);
+                }
+                if (\in_array($code, self::APPROVED_HOURS_CODES, true)
+                    && !$this->access->holdsActiveRole($userId, 'full_admin') && !$this->access->holdsActiveRole($userId, 'monitoring_admin')) {
+                    // R9: only named Full Admin or Monitoring Admin users.
+                    throw new ApiException(ErrorCode::ValidationFailed, details: [new ErrorDetail('permission', 'not_eligible', 'Only a Full Admin or Monitoring Admin can receive this permission.')]);
                 }
                 if ($this->access->activeGrantKeyExists($userId, $code, $scopeType, $projectId)) {
                     throw new ApiException(ErrorCode::Duplicate, 'This grant already exists.');
