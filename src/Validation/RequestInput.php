@@ -173,6 +173,37 @@ final class RequestInput extends InputValidator
     }
 
     /**
+     * Calendar date `YYYY-MM-DD` (API §4.1). Returns null when absent or invalid (error recorded).
+     */
+    public function date(string $field, bool $required = false): ?string
+    {
+        if (!$this->has($field)) {
+            if ($required) {
+                $this->error($field, 'required', 'This field is required.');
+            }
+
+            return null;
+        }
+        $value = $this->data[$field];
+        $date = \is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            $this->error($field, 'format', 'Must be a date in the form YYYY-MM-DD.');
+
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Sent explicitly as null (to clear an optional value on PATCH).
+     */
+    public function isNull(string $field): bool
+    {
+        return \array_key_exists($field, $this->data) && $this->data[$field] === null;
+    }
+
+    /**
      * Optional ISO 8601 timestamp, normalised to UTC.
      */
     public function optionalTimestamp(string $field): ?\DateTimeImmutable

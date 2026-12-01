@@ -51,6 +51,32 @@ trait ControllerSupport
         return ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'total_pages' => (int) ceil($total / $perPage)];
     }
 
+    /**
+     * The sent fields among $spec, validated: text [min, max] or 'date'. A field sent as null is
+     * returned as null (clearing it); absent fields are left out.
+     *
+     * @param array<string, array{int, int}|'date'> $spec
+     *
+     * @return array<string, ?string>
+     */
+    private static function sentFields(RequestInput $input, array $spec): array
+    {
+        $values = [];
+        foreach ($spec as $field => $rule) {
+            if (!\in_array($field, $input->sentFields(), true)) {
+                continue;
+            }
+            if ($input->isNull($field)) {
+                $values[$field] = null;
+
+                continue;
+            }
+            $values[$field] = $rule === 'date' ? $input->date($field) : $input->optionalString($field, $rule[0], $rule[1]);
+        }
+
+        return $values;
+    }
+
     private static function agent(ServerRequestInterface $request): string
     {
         return mb_substr($request->getHeaderLine('User-Agent'), 0, 120);
