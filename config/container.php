@@ -6,7 +6,12 @@ declare(strict_types=1);
  * Dependency injection definitions (php-di). Classes not listed here are autowired.
  */
 
+use Ehf\Api\Config\FileSettings;
 use Ehf\Api\Config\Settings;
+use Ehf\Api\Files\ClamAvScanner;
+use Ehf\Api\Files\FileScanner;
+use Ehf\Api\Files\NoScanner;
+use Ehf\Api\Files\TestingScanner;
 use Ehf\Api\Http\Error\JsonErrorHandler;
 use Ehf\Api\Infrastructure\Database\ConnectionFactory;
 use Ehf\Api\Infrastructure\Id\RequestIdGenerator;
@@ -28,5 +33,10 @@ return static function (Settings $settings, ?LoggerInterface $logger): array {
         ConnectionFactory::class => DI\factory(static fn(): ConnectionFactory => new ConnectionFactory($settings->database)),
         JsonErrorHandler::class => DI\autowire(),
         Clock::class => DI\create(SystemClock::class),
+        FileScanner::class => DI\factory(static fn(): FileScanner => match ($settings->files?->scanner) {
+            FileSettings::SCANNER_CLAMAV => new ClamAvScanner((string) $settings->files->clamavAddress),
+            FileSettings::SCANNER_TESTING => new TestingScanner(),
+            default => new NoScanner(),
+        }),
     ];
 };

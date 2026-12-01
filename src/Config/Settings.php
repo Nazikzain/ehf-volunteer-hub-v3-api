@@ -31,6 +31,7 @@ final readonly class Settings
         public string $logLevel,
         public ?DatabaseSettings $database,
         public ?AuthSettings $auth = null,
+        public ?FileSettings $files = null,
     ) {}
 
     public static function fromEnvironment(Environment $env, string $projectRoot): self
@@ -70,6 +71,7 @@ final readonly class Settings
             logLevel: $logLevel,
             database: DatabaseSettings::fromEnvironment($env),
             auth: AuthSettings::fromEnvironment($env),
+            files: FileSettings::fromEnvironment($env, $environment, $projectRoot),
         );
     }
 

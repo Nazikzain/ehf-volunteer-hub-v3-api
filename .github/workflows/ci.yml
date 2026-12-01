@@ -15,7 +15,7 @@ concurrency:
 
 env:
   PHP_VERSION: '8.3'
-  PHP_EXTENSIONS: mbstring, json, pdo, pdo_mysql, intl, zip
+  PHP_EXTENSIONS: mbstring, json, pdo, pdo_mysql, intl, zip, fileinfo
 
 jobs:
   quality:
