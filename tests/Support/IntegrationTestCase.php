@@ -10,6 +10,7 @@ use Ehf\Api\Bootstrap\AppFactory;
 use Ehf\Api\Config\AppEnvironment;
 use Ehf\Api\Config\AuthSettings;
 use Ehf\Api\Config\DatabaseSettings;
+use Ehf\Api\Config\FileSettings;
 use Ehf\Api\Config\Settings;
 use Ehf\Api\Infrastructure\Time\Clock;
 use Monolog\Handler\TestHandler;
@@ -20,6 +21,7 @@ use Psr\Http\Message\ResponseInterface;
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Factory\StreamFactory;
+use Slim\Psr7\UploadedFile;
 
 /**
  * End-to-end tests through the real application, against a disposable migrated database
@@ -46,6 +48,9 @@ abstract class IntegrationTestCase extends TestCase
 
     protected static int $ipCounter = 0;
 
+    /** Per-class private file storage (outside the project; removed after the class). */
+    protected static string $storage = '';
+
     public static function setUpBeforeClass(): void
     {
         self::$db = TestDatabase::create();
@@ -55,6 +60,7 @@ abstract class IntegrationTestCase extends TestCase
 
         self::$db->migrate();
         self::$clock = new MutableClock();
+        self::$storage = sys_get_temp_dir() . '/ehf-test-files-' . bin2hex(random_bytes(6));
         self::$app = self::buildApp(self::authSettingsForTests());
         self::$users = self::personas();
     }
@@ -63,6 +69,9 @@ abstract class IntegrationTestCase extends TestCase
     {
         self::$db?->drop();
         self::$db = null;
+        if (self::$storage !== '' && is_dir(self::$storage)) {
+            exec('rm -rf ' . escapeshellarg(self::$storage));
+        }
         self::$app = null;
         self::$users = [];
     }
@@ -93,7 +102,7 @@ abstract class IntegrationTestCase extends TestCase
     /**
      * @return App<ContainerInterface>
      */
-    protected static function buildApp(?AuthSettings $auth): App
+    protected static function buildApp(?AuthSettings $auth, string $scanner = FileSettings::SCANNER_TESTING): App
     {
         $server = TestDatabase::settings();
         self::assertNotNull($server);
@@ -111,6 +120,8 @@ abstract class IntegrationTestCase extends TestCase
             logLevel: 'debug',
             database: $database,
             auth: $auth,
+            // TEST-ONLY: the testing scanner (never production-safe) unless a test asks otherwise.
+            files: new FileSettings(self::$storage, $scanner, null),
         );
 
         return AppFactory::create($settings, new Logger('test', [new TestHandler()]), [Clock::class => self::$clock]);
@@ -264,6 +275,28 @@ abstract class IntegrationTestCase extends TestCase
         }
 
         return $app->handle($request);
+    }
+
+    /**
+     * POST a multipart upload with one part named `file` (contents written to a temp file).
+     */
+    protected function upload(string $path, TestSession $session, string $name, string $contents): ResponseInterface
+    {
+        $app = self::$app;
+        self::assertNotNull($app);
+        $temp = (string) tempnam(sys_get_temp_dir(), 'ehf-up-');
+        file_put_contents($temp, $contents);
+        $request = (new ServerRequestFactory())->createServerRequest('POST', $path, ['REMOTE_ADDR' => '203.0.113.' . (++self::$ipCounter % 250 + 1)])
+            ->withHeader('Origin', self::ORIGIN)
+            ->withHeader('Content-Type', 'multipart/form-data; boundary=x')
+            ->withCookieParams([SessionCookie::NAME => $session->id])
+            ->withHeader('X-CSRF-Token', $session->csrf)
+            ->withUploadedFiles(['file' => new UploadedFile($temp, $name, 'application/octet-stream', \strlen($contents), UPLOAD_ERR_OK)]);
+        try {
+            return $app->handle($request);
+        } finally {
+            @unlink($temp);
+        }
     }
 
     /**

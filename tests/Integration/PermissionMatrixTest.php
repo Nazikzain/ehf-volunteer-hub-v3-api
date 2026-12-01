@@ -10,7 +10,7 @@ use Ehf\Api\Tests\Support\TestSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Every endpoint (Phases 2–6) × every persona, against API V1.3.1 Appendix A (transcribed here, not
+ * Every endpoint (Phases 2–7) × every persona, against API V1.3.1 Appendix A (transcribed here, not
  * derived from the seeded bundles, so a wrong bundle fails this test).
  *
  * - Anonymous: public endpoints answer; every other endpoint is `401 unauthenticated`.
@@ -33,6 +33,8 @@ final class PermissionMatrixTest extends IntegrationTestCase
     private const array FA = ['full_admin'];
 
     private const array V = ['volunteer'];
+
+    private const array DECIDERS = ['full_admin', 'monitoring_admin'];
 
     /** @var array<string, TestSession> */
     private static array $sessions = [];
@@ -124,6 +126,19 @@ final class PermissionMatrixTest extends IntegrationTestCase
             'task events' => ['GET', '/api/v3/tasks/999999/events', self::FA],
             'assign task' => ['POST', '/api/v3/tasks/999999/assign', self::FA],
             'change task status' => ['POST', '/api/v3/tasks/999999/status-changes', self::FA],
+            'own task reports' => ['GET', '/api/v3/me/task-reports', self::V],
+            'create task report' => ['POST', '/api/v3/me/task-reports', self::V],
+            'own task report' => ['GET', '/api/v3/me/task-reports/999999', self::V],
+            'edit task report' => ['PATCH', '/api/v3/me/task-reports/999999', self::V],
+            'submit task report' => ['POST', '/api/v3/me/task-reports/999999/submit', self::V],
+            'add attachment' => ['POST', '/api/v3/me/task-reports/999999/attachments', self::V],
+            'remove attachment' => ['DELETE', '/api/v3/me/task-reports/999999/attachments/999999', self::V],
+            'review queue' => ['GET', '/api/v3/task-reports', self::DECIDERS],
+            'review detail' => ['GET', '/api/v3/task-reports/999999', self::DECIDERS],
+            'start review' => ['POST', '/api/v3/task-reports/999999/start-review', self::DECIDERS],
+            'accept report' => ['POST', '/api/v3/task-reports/999999/accept', self::DECIDERS],
+            'request correction' => ['POST', '/api/v3/task-reports/999999/request-correction', self::DECIDERS],
+            'file download (record-checked)' => ['GET', '/api/v3/files/999999/download', self::SIGNED_IN],
             'security audit' => ['GET', '/api/v3/audit-logs/security', self::TM],
             'operational audit (R10: nobody)' => ['GET', '/api/v3/audit-logs/operational', []],
             'verify audit' => ['GET', '/api/v3/audit-logs/verify', self::TM],
