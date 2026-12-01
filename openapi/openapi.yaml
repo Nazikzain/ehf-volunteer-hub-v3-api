@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: EHF Volunteer Hub V3 API
-  version: 0.7.0
+  version: 0.8.0
   description: 'Contract for the EHF Volunteer Hub V3 backend, written from Backend API Architecture Specification
     V1.3.1 (approved). Paths are added phase by phase after each approval gate (API §12). Phase 4: authentication
     and sessions, accounts, roles, grants, sessions, System Owner governance, operational exceptions, audit logs
     and system health. Phase 5: volunteer records, portal provisioning and the own profile. Phase 6: projects, activities,
     staff, assignments, tasks and the own projects, assignments and tasks (W2). Phase 7: task reports, attachments
-    with virus scanning and quarantine, decision notes and file downloads (W4, A9, R17, W9). Endpoints blocked by
-    an unresolved decision are not included (docs/phase-4-decisions.md … docs/phase-7-decisions.md).'
+    with virus scanning and quarantine, decision notes and file downloads (W4, A9, R17, W9). Phase 8: manual hours
+    and four-eyes changes to approved hours (W3, R9). Endpoints blocked by an unresolved decision are not included
+    (docs/phase-4-decisions.md … docs/phase-8-decisions.md).'
   x-architecture-specification: Backend API Architecture V1.3.1
 servers:
 - url: /api/v3
@@ -19,6 +20,7 @@ tags:
 - name: auth
 - name: files
 - name: health
+- name: hours
 - name: me
 - name: operational-exceptions
 - name: permissions
@@ -6161,6 +6163,834 @@ paths:
           $ref: '#/components/responses/Error'
         '503':
           $ref: '#/components/responses/Error'
+  /me/hours:
+    get:
+      tags:
+      - me
+      operationId: getMeHours
+      summary: Own entries with meta.totals; reasons only, never internal notes or decider identity (W3-9).
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.hours.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - me
+      operationId: postMeHours
+      summary: 'Submit hours in whole minutes (W3-3: no start/end times). 1–1,440 minutes; at most 1,440 live minutes
+        per UK day; no future dates; at most 90 days back; assigned to the project on the date; task must be the
+        volunteer''s; exact duplicates of live entries: 409 duplicate. Task report minutes are never used (W3-12).'
+      security:
+      - sessionCookie: []
+      x-action-type: submit
+      x-permission: self.hours.submit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: hours.submitted
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                project_id:
+                  type: integer
+                  minimum: 1
+                activity_date:
+                  type: string
+                  format: date
+                duration_minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 1440
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                task_id:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1
+                location:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 200
+              required:
+              - project_id
+              - activity_date
+              - duration_minutes
+              - description
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/hours/{id}:
+    get:
+      tags:
+      - me
+      operationId: getMeHoursId
+      summary: Own entry with revisions and decisions (reasons only) and any pending staff change.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.hours.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+      - me
+      operationId: patchMeHoursId
+      summary: Correct own entry only when a correction was requested; creates a resubmission revision.
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: self.hours.edit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: hours.resubmitted
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                project_id:
+                  type: integer
+                  minimum: 1
+                task_id:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1
+                activity_date:
+                  type: string
+                  format: date
+                duration_minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 1440
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                location:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 200
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/hours/{id}/withdraw:
+    post:
+      tags:
+      - me
+      operationId: postMeHoursIdWithdraw
+      summary: Withdraw while submitted (W3-1).
+      security:
+      - sessionCookie: []
+      x-action-type: deactivate
+      x-permission: self.hours.withdraw
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: hours.withdrawn
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours:
+    get:
+      tags:
+      - hours
+      operationId: getHours
+      summary: Decision queue and history with context; meta.totals{submitted_minutes, approved_minutes, rejected_minutes}.
+        status=pending_change lists approved entries with a staff change awaiting a second person (R9).
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: hours.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets:
+      - basic
+      - contact
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: volunteer_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours/{id}:
+    get:
+      tags:
+      - hours
+      operationId: getHoursId
+      summary: Entry, revisions, decisions (internal_note only with confidential.decision_notes.view; reading notes
+        audited), pending change, context.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: hours.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets:
+      - basic
+      - contact
+      - confidential.decision_notes
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours/{id}/approve:
+    post:
+      tags:
+      - hours
+      operationId: postHoursIdApprove
+      summary: 'Approve a submitted entry — or, as the second person, a pending staff correction or void (never
+        the initiator, never the volunteer: 403 self_decision_forbidden).'
+      security:
+      - sessionCookie: []
+      x-action-type: decide
+      x-permission: hours.decide
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      - R9 four-eyes
+      x-workflow-dependency: none
+      x-audit: hours.approved
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                internal_note:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours/{id}/reject:
+    post:
+      tags:
+      - hours
+      operationId: postHoursIdReject
+      summary: Reject a submitted entry (reason shown to the volunteer) — or decline a pending staff change (the
+        entry stays approved).
+      security:
+      - sessionCookie: []
+      x-action-type: decide
+      x-permission: hours.decide
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: hours.rejected
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                version:
+                  type: integer
+                  minimum: 1
+                internal_note:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+              required:
+              - reason
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours/{id}/request-correction:
+    post:
+      tags:
+      - hours
+      operationId: postHoursIdRequestCorrection
+      summary: Request a correction of a submitted entry (reason shown to the volunteer).
+      security:
+      - sessionCookie: []
+      x-action-type: decide
+      x-permission: hours.decide
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: hours.correction_requested
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                version:
+                  type: integer
+                  minimum: 1
+                internal_note:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+              required:
+              - reason
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours/{id}/correct:
+    post:
+      tags:
+      - hours
+      operationId: postHoursIdCorrect
+      summary: 'R9: propose a correction of an approved entry (new staff_correction revision; counted hours unchanged
+        until a second person approves). Explicit grant only (≤ 90 days). 409 locked_by_certificate / period_completed.'
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: hours.approved.correct
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      - R9
+      x-workflow-dependency: none
+      x-audit: hours.corrected
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                version:
+                  type: integer
+                  minimum: 1
+                project_id:
+                  type: integer
+                  minimum: 1
+                task_id:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1
+                activity_date:
+                  type: string
+                  format: date
+                duration_minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 1440
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                location:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 200
+              required:
+              - reason
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /hours/{id}/void:
+    post:
+      tags:
+      - hours
+      operationId: postHoursIdVoid
+      summary: 'R9: request voiding an approved entry; it stays approved and counted until a second person approves.
+        Explicit grant only (≤ 90 days). 409 locked_by_certificate / period_completed.'
+      security:
+      - sessionCookie: []
+      x-action-type: deactivate
+      x-permission: hours.approved.void
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      - R9
+      x-workflow-dependency: none
+      x-audit: hours.voided
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+              - reason
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
 components:
   headers:
     XRequestId:
@@ -6206,6 +7036,19 @@ components:
         total_pages:
           type: integer
           minimum: 0
+        totals:
+          type: object
+          description: 'API §7.9: minutes by status over the filters (hours lists only).'
+          properties:
+            submitted_minutes:
+              type: integer
+              minimum: 0
+            approved_minutes:
+              type: integer
+              minimum: 0
+            rejected_minutes:
+              type: integer
+              minimum: 0
     HealthResponse:
       type: object
       required:

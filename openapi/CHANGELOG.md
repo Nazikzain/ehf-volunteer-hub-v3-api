@@ -3,6 +3,13 @@
 Contract changes per phase (API V1.3.1 §12). Additive changes bump the minor version;
 breaking changes need `/api/v4` and the project owner's approval.
 
+## 0.8.0 — Phase 8 (hours; W3, R9)
+- 12 operations: `/me/hours` (list, submit, show, edit, withdraw), `/hours` (queue, detail, approve,
+  reject, request-correction, correct, void) — 108 operations in total.
+- `Meta.totals` (`submitted_minutes`, `approved_minutes`, `rejected_minutes`), as API §7.9 defines.
+- `status=pending_change` on `GET /hours` lists approved entries awaiting a second person (R9).
+- Descriptions record W3 limits and R9 four-eyes rules. The approved API text is unchanged.
+
 ## 0.7.0 — Phase 7 (task reports, attachments, decision notes; W4, A9, R17, W9)
 - 13 operations: `/me/task-reports` (list, create, show, edit, submit, attachments add/remove),
   `/task-reports` (queue, detail, start-review, accept, request-correction) and

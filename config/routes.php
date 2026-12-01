@@ -15,7 +15,8 @@ declare(strict_types=1);
  * Phase 6 adds projects, activities, staff (§7.5), assignments (§7.6), tasks (§7.7) and the own
  * projects, assignments and tasks with progress (§7.3); W2 approved.
  * Phase 7 adds task reports (§7.3, §7.8) and file downloads; W4, A9, R17, W9 approved.
- * Not yet: other /me/* endpoints, settings and the business endpoints of Phases 8–11.
+ * Phase 8 adds manual hours (§7.3, §7.9); W3 and R9 approved.
+ * Not yet: other /me/* endpoints, settings and the business endpoints of Phases 9–11.
  */
 
 use Ehf\Api\Http\Controllers\AccessController;
@@ -25,9 +26,11 @@ use Ehf\Api\Http\Controllers\AuthController;
 use Ehf\Api\Http\Controllers\FileController;
 use Ehf\Api\Http\Controllers\GovernanceController;
 use Ehf\Api\Http\Controllers\HealthController;
+use Ehf\Api\Http\Controllers\HoursController;
 use Ehf\Api\Http\Controllers\ProfileController;
 use Ehf\Api\Http\Controllers\ProjectController;
 use Ehf\Api\Http\Controllers\ProvisioningController;
+use Ehf\Api\Http\Controllers\SelfHoursController;
 use Ehf\Api\Http\Controllers\SelfReportController;
 use Ehf\Api\Http\Controllers\SelfWorkController;
 use Ehf\Api\Http\Controllers\SystemController;
@@ -107,6 +110,22 @@ return static function (App $app): void {
         $access($v3->post('/task-reports/{id:[0-9]+}/start-review', [TaskReportController::class, 'startReview']), 'task_reports.decide', 'task_report.review_started');
         $access($v3->post('/task-reports/{id:[0-9]+}/accept', [TaskReportController::class, 'accept']), 'task_reports.decide', 'task_report.accepted');
         $access($v3->post('/task-reports/{id:[0-9]+}/request-correction', [TaskReportController::class, 'requestCorrection']), 'task_reports.decide', 'task_report.correction_requested');
+
+        // Own hours (API §7.3; W3)
+        $access($v3->get('/me/hours', [SelfHoursController::class, 'list']), 'self.hours.view');
+        $access($v3->post('/me/hours', [SelfHoursController::class, 'submit']), 'self.hours.submit', 'hours.submitted', true);
+        $access($v3->get('/me/hours/{id:[0-9]+}', [SelfHoursController::class, 'show']), 'self.hours.view');
+        $access($v3->patch('/me/hours/{id:[0-9]+}', [SelfHoursController::class, 'edit']), 'self.hours.edit', 'hours.resubmitted');
+        $access($v3->post('/me/hours/{id:[0-9]+}/withdraw', [SelfHoursController::class, 'withdraw']), 'self.hours.withdraw', 'hours.withdrawn');
+
+        // Hours review and approved-hours changes (API §7.9; W3, R9, G1, R17)
+        $access($v3->get('/hours', [HoursController::class, 'list']), 'hours.view');
+        $access($v3->get('/hours/{id:[0-9]+}', [HoursController::class, 'show']), 'hours.view');
+        $access($v3->post('/hours/{id:[0-9]+}/approve', [HoursController::class, 'approve']), 'hours.decide', 'hours.approved');
+        $access($v3->post('/hours/{id:[0-9]+}/reject', [HoursController::class, 'reject']), 'hours.decide', 'hours.rejected');
+        $access($v3->post('/hours/{id:[0-9]+}/request-correction', [HoursController::class, 'requestCorrection']), 'hours.decide', 'hours.correction_requested');
+        $access($v3->post('/hours/{id:[0-9]+}/correct', [HoursController::class, 'correct']), 'hours.approved.correct', 'hours.corrected');
+        $access($v3->post('/hours/{id:[0-9]+}/void', [HoursController::class, 'void']), 'hours.approved.void', 'hours.voided');
 
         // File downloads: access follows the owning record (API §7.8, §10; SEC-3)
         $access($v3->get('/files/{id:[0-9]+}/download', [FileController::class, 'download']), RouteAccess::SERVICE_CHECKED, 'file.downloaded');
