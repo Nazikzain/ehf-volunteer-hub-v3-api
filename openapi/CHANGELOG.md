@@ -3,6 +3,15 @@
 Contract changes per phase (API V1.3.1 §12). Additive changes bump the minor version;
 breaking changes need `/api/v4` and the project owner's approval.
 
+## 0.7.0 — Phase 7 (task reports, attachments, decision notes; W4, A9, R17, W9)
+- 13 operations: `/me/task-reports` (list, create, show, edit, submit, attachments add/remove),
+  `/task-reports` (queue, detail, start-review, accept, request-correction) and
+  `GET /files/{id}/download` (x-permission names the record-based rule) — 96 operations in total.
+- `POST /me/task-reports/{id}/attachments` uses `multipart/form-data` (part `file`).
+- Schema `AttachmentResult` with `scan_status` (`clean`, `pending`, `testing_unverified`).
+- Descriptions record the approved rules (A9 limits, W9, G1, R17, SEC-3). The approved API text is
+  unchanged.
+
 ## 0.6.0 — Phase 6 (projects, assignments, tasks; W2 approved)
 - 28 operations: `/projects` (list, create, show, edit, status changes, activities, staff),
   `/assignments` (list, create, edit, end), `/tasks` (list, create, show, edit, events, assign,

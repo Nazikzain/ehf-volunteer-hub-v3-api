@@ -28,6 +28,8 @@ final readonly class JsonBodyParserMiddleware implements MiddlewareInterface
 
     private const int MAX_DEPTH = 64;
 
+    private const int MULTIPART_OVERHEAD = 65_536;
+
     public function __construct(private Settings $settings) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -36,15 +38,22 @@ final readonly class JsonBodyParserMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $declaredLength = $request->getHeaderLine('Content-Length');
-        if (ctype_digit($declaredLength) && (int) $declaredLength > $this->settings->maxJsonBodyBytes) {
-            throw new ApiException(ErrorCode::PayloadTooLarge);
-        }
-
         [$mediaType, $charset] = $this->contentType($request->getHeaderLine('Content-Type'));
+        $declaredLength = $request->getHeaderLine('Content-Length');
 
         if ($mediaType === 'multipart/form-data') {
-            return $handler->handle($request);
+            // Uploads (A9): allowed up to the file limit plus form overhead. Form fields are dropped,
+            // so JSON endpoints never receive form-encoded input; only the uploaded files remain.
+            $limit = ($this->settings->files === null ? $this->settings->maxJsonBodyBytes : $this->settings->files->maxFileBytes) + self::MULTIPART_OVERHEAD;
+            if (ctype_digit($declaredLength) && (int) $declaredLength > $limit) {
+                throw new ApiException(ErrorCode::PayloadTooLarge);
+            }
+
+            return $handler->handle($request->withParsedBody(null));
+        }
+
+        if (ctype_digit($declaredLength) && (int) $declaredLength > $this->settings->maxJsonBodyBytes) {
+            throw new ApiException(ErrorCode::PayloadTooLarge);
         }
 
         $body = $this->readBody($request);

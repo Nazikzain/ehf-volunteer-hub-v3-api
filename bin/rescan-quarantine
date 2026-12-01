@@ -1,0 +1,40 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Re-scans every file waiting in quarantine (A9-6 as decided by the owner). Clean files become
+ * usable; infected files are deleted and removed from the drafts that held them; files without a
+ * verdict stay quarantined. Run from the command line only (for example from cron), never the web.
+ *
+ *   php bin/rescan-quarantine
+ */
+
+use Ehf\Api\Bootstrap\AppFactory;
+use Ehf\Api\Config\Environment;
+use Ehf\Api\Config\Settings;
+use Ehf\Api\Services\FileService;
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+require $root . '/vendor/autoload.php';
+
+$settings = Settings::fromEnvironment(Environment::load($root), $root);
+if ($settings->files === null) {
+    fwrite(STDERR, "FILE_STORAGE_PATH is not set: nothing to scan.\n");
+    exit(1);
+}
+
+$container = AppFactory::create($settings)->getContainer();
+$service = $container?->get(FileService::class);
+if (!$service instanceof FileService) {
+    exit(1);
+}
+
+$counts = $service->rescanQuarantine();
+printf("scanner=%s clean=%d testing_unverified=%d infected_deleted=%d still_pending=%d\n", $service->scannerMode(), $counts['clean'], $counts['unverified'], $counts['infected'], $counts['pending']);
+exit($counts['pending'] > 0 ? 2 : 0);

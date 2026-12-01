@@ -42,6 +42,7 @@ rm -f "$DIST/$NAME.zip" "$DIST/$NAME.zip.sha256"
 
 # 1. Application files (an explicit allowlist: anything not listed is not shipped).
 cp -R composer.json composer.lock phinx.php public src config database "$STAGE/"
+mkdir -p "$STAGE/bin" && cp bin/rescan-quarantine "$STAGE/bin/"
 mkdir -p "$STAGE/storage/logs" "$STAGE/docs"
 cp storage/.htaccess "$STAGE/storage/.htaccess"
 cp storage/logs/.gitignore "$STAGE/storage/logs/.gitignore"

@@ -14,21 +14,25 @@ declare(strict_types=1);
  * Phase 5 adds volunteer records (§7.4), portal provisioning (§7.2) and /me/profile (§7.3).
  * Phase 6 adds projects, activities, staff (§7.5), assignments (§7.6), tasks (§7.7) and the own
  * projects, assignments and tasks with progress (§7.3); W2 approved.
- * Not yet: other /me/* endpoints, settings and the business endpoints of Phases 7–11.
+ * Phase 7 adds task reports (§7.3, §7.8) and file downloads; W4, A9, R17, W9 approved.
+ * Not yet: other /me/* endpoints, settings and the business endpoints of Phases 8–11.
  */
 
 use Ehf\Api\Http\Controllers\AccessController;
 use Ehf\Api\Http\Controllers\AssignmentController;
 use Ehf\Api\Http\Controllers\AuditController;
 use Ehf\Api\Http\Controllers\AuthController;
+use Ehf\Api\Http\Controllers\FileController;
 use Ehf\Api\Http\Controllers\GovernanceController;
 use Ehf\Api\Http\Controllers\HealthController;
 use Ehf\Api\Http\Controllers\ProfileController;
 use Ehf\Api\Http\Controllers\ProjectController;
 use Ehf\Api\Http\Controllers\ProvisioningController;
+use Ehf\Api\Http\Controllers\SelfReportController;
 use Ehf\Api\Http\Controllers\SelfWorkController;
 use Ehf\Api\Http\Controllers\SystemController;
 use Ehf\Api\Http\Controllers\TaskController;
+use Ehf\Api\Http\Controllers\TaskReportController;
 use Ehf\Api\Http\Controllers\UserController;
 use Ehf\Api\Http\Controllers\VolunteerController;
 use Ehf\Api\Http\RouteAccess;
@@ -87,6 +91,25 @@ return static function (App $app): void {
         $access($v3->get('/me/tasks', [SelfWorkController::class, 'tasks']), 'self.tasks.view');
         $access($v3->get('/me/tasks/{id:[0-9]+}', [SelfWorkController::class, 'task']), 'self.tasks.view');
         $access($v3->post('/me/tasks/{id:[0-9]+}/progress', [SelfWorkController::class, 'progress']), 'self.tasks.progress', 'task.progress_updated');
+
+        // Own task reports and attachments (API §7.3; W4, A9, W9, FA-1/2)
+        $access($v3->get('/me/task-reports', [SelfReportController::class, 'list']), 'self.reports.view');
+        $access($v3->post('/me/task-reports', [SelfReportController::class, 'create']), 'self.reports.create', 'task_report.created', true);
+        $access($v3->get('/me/task-reports/{id:[0-9]+}', [SelfReportController::class, 'show']), 'self.reports.view');
+        $access($v3->patch('/me/task-reports/{id:[0-9]+}', [SelfReportController::class, 'update']), 'self.reports.edit', 'task_report.updated');
+        $access($v3->post('/me/task-reports/{id:[0-9]+}/submit', [SelfReportController::class, 'submit']), 'self.reports.submit', 'task_report.submitted', true);
+        $access($v3->post('/me/task-reports/{id:[0-9]+}/attachments', [SelfReportController::class, 'addAttachment']), 'self.reports.attachments.add', 'file.uploaded');
+        $access($v3->delete('/me/task-reports/{id:[0-9]+}/attachments/{fileId:[0-9]+}', [SelfReportController::class, 'removeAttachment']), 'self.reports.attachments.remove', 'file.removed');
+
+        // Task report review (API §7.8; W4-8, R17, G1)
+        $access($v3->get('/task-reports', [TaskReportController::class, 'list']), 'task_reports.view');
+        $access($v3->get('/task-reports/{id:[0-9]+}', [TaskReportController::class, 'show']), 'task_reports.view');
+        $access($v3->post('/task-reports/{id:[0-9]+}/start-review', [TaskReportController::class, 'startReview']), 'task_reports.decide', 'task_report.review_started');
+        $access($v3->post('/task-reports/{id:[0-9]+}/accept', [TaskReportController::class, 'accept']), 'task_reports.decide', 'task_report.accepted');
+        $access($v3->post('/task-reports/{id:[0-9]+}/request-correction', [TaskReportController::class, 'requestCorrection']), 'task_reports.decide', 'task_report.correction_requested');
+
+        // File downloads: access follows the owning record (API §7.8, §10; SEC-3)
+        $access($v3->get('/files/{id:[0-9]+}/download', [FileController::class, 'download']), RouteAccess::SERVICE_CHECKED, 'file.downloaded');
 
         // Projects, activities and staff (API §7.5; W2-1 – W2-6)
         $access($v3->get('/projects', [ProjectController::class, 'list']), 'projects.browse');

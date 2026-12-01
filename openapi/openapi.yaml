@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: EHF Volunteer Hub V3 API
-  version: 0.6.0
+  version: 0.7.0
   description: 'Contract for the EHF Volunteer Hub V3 backend, written from Backend API Architecture Specification
     V1.3.1 (approved). Paths are added phase by phase after each approval gate (API §12). Phase 4: authentication
     and sessions, accounts, roles, grants, sessions, System Owner governance, operational exceptions, audit logs
     and system health. Phase 5: volunteer records, portal provisioning and the own profile. Phase 6: projects, activities,
-    staff, assignments, tasks and the own projects, assignments and tasks (W2). Endpoints blocked by an unresolved
-    decision are not included (docs/phase-4-decisions.md, docs/phase-5-decisions.md, docs/phase-6-w2-decisions.md).'
+    staff, assignments, tasks and the own projects, assignments and tasks (W2). Phase 7: task reports, attachments
+    with virus scanning and quarantine, decision notes and file downloads (W4, A9, R17, W9). Endpoints blocked by
+    an unresolved decision are not included (docs/phase-4-decisions.md … docs/phase-7-decisions.md).'
   x-architecture-specification: Backend API Architecture V1.3.1
 servers:
 - url: /api/v3
@@ -16,6 +17,7 @@ tags:
 - name: assignments
 - name: audit-logs
 - name: auth
+- name: files
 - name: health
 - name: me
 - name: operational-exceptions
@@ -26,6 +28,7 @@ tags:
 - name: sessions
 - name: system
 - name: system-owners
+- name: task-reports
 - name: tasks
 - name: users
 - name: volunteers
@@ -5298,6 +5301,866 @@ paths:
           $ref: '#/components/responses/Error'
         '500':
           $ref: '#/components/responses/Error'
+  /me/task-reports:
+    get:
+      tags:
+      - me
+      operationId: getMeTaskReports
+      summary: Own reports (any status); frozen=true for a draft whose author is no longer the assignee (FA-1).
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.reports.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - me
+      operationId: postMeTaskReports
+      summary: 'Start a draft on a task the caller is currently assigned to; the task is open and its project not
+        final (W4-3). One open report per task per volunteer (W9): 409 duplicate.'
+      security:
+      - sessionCookie: []
+      x-action-type: create
+      x-permission: self.reports.create
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - W9
+      x-workflow-dependency: none
+      x-audit: task_report.created
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                task_id:
+                  type: integer
+                  minimum: 1
+                title:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 200
+                work_summary:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                activities:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                results:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                challenges:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                comments:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 2000
+                progress_percent:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  maximum: 100
+                reported_minutes:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1
+                  maximum: 100000
+                  description: 'Informational only (W4-5): never counted as hours.'
+              required:
+              - task_id
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/task-reports/{id}:
+    get:
+      tags:
+      - me
+      operationId: getMeTaskReportsId
+      summary: 'Own report: working copy, draft attachments, versions with their attachments and decisions (feedback
+        only, SEC-1).'
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.reports.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+      - me
+      operationId: patchMeTaskReportsId
+      summary: Edit a draft or a report with corrections requested (W4-3, FA-1, FA-2).
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: self.reports.edit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: task_report.updated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                title:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 200
+                work_summary:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                activities:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                results:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                challenges:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                comments:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 2000
+                progress_percent:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  maximum: 100
+                reported_minutes:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1
+                  maximum: 100000
+                  description: 'Informational only (W4-5): never counted as hours.'
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/task-reports/{id}/submit:
+    post:
+      tags:
+      - me
+      operationId: postMeTaskReportsIdSubmit
+      summary: 'Submit: freezes a new version with its attachments (W4-7). title and work_summary required (W4-4).
+        Refused (409) while an attachment awaits a virus scan.'
+      security:
+      - sessionCookie: []
+      x-action-type: submit
+      x-permission: self.reports.submit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: task_report.submitted
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/task-reports/{id}/attachments:
+    post:
+      tags:
+      - me
+      operationId: postMeTaskReportsIdAttachments
+      summary: 'Add a file (multipart/form-data, part "file"). PDF, DOCX, XLSX, JPG, PNG only, checked by extension
+        and content (A9-1); 10 MB (413); 5 per version (422 too_many_files); virus-scanned (infected: 422; no verdict:
+        scan_status pending).'
+      security:
+      - sessionCookie: []
+      x-action-type: create
+      x-permission: self.reports.attachments.add
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: file.uploaded
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              additionalProperties: false
+              properties:
+                file:
+                  type: string
+                  format: binary
+  /me/task-reports/{id}/attachments/{fileId}:
+    delete:
+      tags:
+      - me
+      operationId: deleteMeTaskReportsIdAttachmentsFileid
+      summary: Remove a draft attachment; the file is deleted only if no submitted version uses it (A9-5).
+      security:
+      - sessionCookie: []
+      x-action-type: deactivate
+      x-permission: self.reports.attachments.remove
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: file.removed
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '204':
+          description: Done.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /task-reports:
+    get:
+      tags:
+      - task-reports
+      operationId: getTaskReports
+      summary: 'Review queue: submitted reports only, never drafts (SEC-2), each with its decision context.'
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: task_reports.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets:
+      - basic
+      - contact
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: volunteer_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /task-reports/{id}:
+    get:
+      tags:
+      - task-reports
+      operationId: getTaskReportsId
+      summary: Submitted versions, attachments, decisions (internal_note only with confidential.decision_notes.view;
+        reading notes is audited as note.viewed), context.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: task_reports.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets:
+      - basic
+      - contact
+      - confidential.decision_notes
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /task-reports/{id}/start-review:
+    post:
+      tags:
+      - task-reports
+      operationId: postTaskReportsIdStartReview
+      summary: Mark under review (optional).
+      security:
+      - sessionCookie: []
+      x-action-type: decide
+      x-permission: task_reports.decide
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: task_report.review_started
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /task-reports/{id}/accept:
+    post:
+      tags:
+      - task-reports
+      operationId: postTaskReportsIdAccept
+      summary: Accept (final). internal_note needs confidential.decision_notes.create (403 field_not_permitted).
+      security:
+      - sessionCookie: []
+      x-action-type: decide
+      x-permission: task_reports.decide
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: task_report.accepted
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                feedback:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                internal_note:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /task-reports/{id}/request-correction:
+    post:
+      tags:
+      - task-reports
+      operationId: postTaskReportsIdRequestCorrection
+      summary: Request corrections; feedback required. The decided version's files are carried into the next draft
+        (A9-3).
+      security:
+      - sessionCookie: []
+      x-action-type: decide
+      x-permission: task_reports.decide
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G1
+      x-workflow-dependency: none
+      x-audit: task_report.correction_requested
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                feedback:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                version:
+                  type: integer
+                  minimum: 1
+                internal_note:
+                  type: string
+                  minLength: 1
+                  maxLength: 5000
+              required:
+              - feedback
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /files/{id}/download:
+    get:
+      tags:
+      - files
+      operationId: getFilesIdDownload
+      summary: 'Download (SEC-3): the author volunteer for their own files; holders of task_reports.view for files
+        of submitted versions; otherwise 404. Files awaiting a virus scan: 503. Always Content-Disposition attachment,
+        nosniff, no-store; X-EHF-Scan-Status: clean | testing_unverified.'
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.reports.view or task_reports.view (decided by the record that owns the file)
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: file.downloaded
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: The file (binary stream).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
 components:
   headers:
     XRequestId:
@@ -5944,6 +6807,32 @@ components:
           - string
           - 'null'
           format: date-time
+    AttachmentResult:
+      type: object
+      properties:
+        file_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        size:
+          type: integer
+        mime:
+          type: string
+          enum:
+          - application/pdf
+          - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+          - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+          - image/jpeg
+          - image/png
+        scan_status:
+          type: string
+          enum:
+          - clean
+          - pending
+          - testing_unverified
+          description: 'A9-6: clean = passed the production scanner; pending = in quarantine (no verdict yet; not
+            downloadable or submittable); testing_unverified = development testing mode only, NOT production-safe.'
   securitySchemes:
     sessionCookie:
       type: apiKey
