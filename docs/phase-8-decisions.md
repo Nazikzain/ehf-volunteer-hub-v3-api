@@ -1,8 +1,31 @@
-# Phase 8 decision proposals: volunteer hours (W3) and approved-hours corrections (R9) — for approval
+# Phase 8 decisions: volunteer hours (W3) and approved-hours corrections (R9) — approved
 
-**Status: proposal. Nothing in this document is approved.** Phase 8 implementation starts only
-after the project owner approves these items, in whole or item by item. No approved specification
-is changed by this document.
+**Status: approved by the project owner** (approval record below). No approved specification is
+changed by this document. Sections W3 and R9 keep the analysis as presented; "Recommendation" means
+"approved rule" **unless the approval record says otherwise — R9-1/2/3 and R9-5/R9-7 were
+changed by the owner.**
+
+## Approval record
+
+| Item | Decision | Rationale recorded with the approval |
+|---|---|---|
+| W3-1, W3-2 | Approved: lifecycle and transitions; required fields and validation | — |
+| W3-3 | **Minutes only**; no start or end times | Simpler; no daylight-saving ambiguity |
+| W3-4 | Maximum 1,440 minutes per entry **and** per volunteer per UK calendar day across live entries | — |
+| W3-5 | Maximum backdating 90 days; no future dates | — |
+| W3-6 | Exact duplicate live entries refused; daily limit enforced with concurrency protection | — |
+| W3-7, W3-8 | Volunteers enter minutes (frontend calculation is convenience only); edit only when a correction is requested, withdraw only while submitted, both with the current version and a revision history | — |
+| W3-9 – W3-11 | Own entries, totals and decision reasons for volunteers (no internal notes, no decider identity); Full Admin and Monitoring Admin review under the conflict-of-interest rule; hours and task reports independent | — |
+| W3-12 | Reported minutes are **never converted, copied or pre-filled** into hours | — |
+| W3-13 | Immutable, privacy-safe audit and revision history | — |
+| R9-1 – R9-3 (**changed**) | Explicit, individually assigned permissions only (`hours.approved.correct`, `hours.approved.void`); never by role. A Technical Manager grants them to **named Full Admin or Monitoring Admin users**. **Grants must have an expiry of at most 90 days**; renewal needs a new grant; all auditable | Tighter than proposed: time-limited, named authority |
+| R9-4 | A reason is required and visible to the volunteer; no evidence-file upload in this phase | — |
+| R9-5 (**changed**) | **Four-eyes approval is mandatory for corrections and voids.** The initiator cannot approve; neither person may be the volunteer. **A void also needs second-person approval before it takes effect** | Supersedes "voids take effect immediately" |
+| R9-6 | Corrections create new revisions; entries, revisions and approvals are never overwritten | — |
+| R9-7 (**changed**) | Only the current approved revision counts. **Pending corrections and pending voids do not change counted hours until approved** | Supersedes the Database V1.4 §5.8.4 [R] note "until then the entry is not counted" (a recommendation, not an approved rule) |
+| R9-8 | Audit with minutes before and after; refusals logged; never free-text reasons | — |
+
+Still pending and unaffected: W6, W7, S2 (Phase 10), A11, R10, R14, R16, S1, S4.
 
 **Sources** (folder `EHF_V3_Architecture_V1.4_Final`):
 
@@ -419,6 +442,31 @@ interim fail-closed rule; **[NEW]** not in any source, proposed here for the fir
 - **Consequences:** every change to counted time is attributable to named people with reasons.
 
 ---
+
+## Implementation (Phase 8)
+
+Implemented on branch `phase-8-hours`; see CHANGELOG.md.
+
+- **Pending staff changes.** No schema change: the approved tables already hold everything needed.
+  - **Correction:** `POST /hours/{id}/correct` adds a `staff_correction` revision. The entry stays
+    `approved`, and its fields keep the counted (approved) values until a second person approves.
+  - **Void:** `POST /hours/{id}/void` records a `void` decision on the counted revision. The entry
+    stays `approved` and counted until confirmed.
+  - **Second person:** decides with the normal decision endpoints.
+    - `POST /hours/{id}/approve` applies the pending correction, or confirms the void with a second
+      `void` decision; the status becomes `voided`.
+    - `POST /hours/{id}/reject` (reason required) declines the pending change; the entry stays
+      approved as before.
+    - Request-correction is not available on a pending staff change.
+  - **Four-eyes:** the second person may be neither the initiator nor the volunteer
+    (`403 self_decision_forbidden`, audited).
+  - Only one pending change at a time (`409 invalid_transition`).
+- **Grant guard.** A grant of `hours.approved.correct` or `hours.approved.void`:
+  - needs `expires_at` within 90 days, otherwise `422 validation_failed`;
+  - may go only to an active Full Admin or Monitoring Admin, otherwise `422 validation_failed`;
+  - Technical Managers remain refused by G5.
+- **Migration S04** (reference data only) activates `hours.withdrawn`, `hours.voided`,
+  `hours_revision_kind.staff_correction` and `hours_decision.void`.
 
 ## Implementation impact once approved (for information)
 
