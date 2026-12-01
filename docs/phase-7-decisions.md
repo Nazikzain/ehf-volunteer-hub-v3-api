@@ -1,8 +1,26 @@
-# Phase 7 decision proposals: task reports, files and decision notes (for approval)
+# Phase 7 decisions: task reports, files and decision notes (approved)
 
-**Status: proposal. Nothing in this document is approved.** Phase 7 implementation starts only
-after the project owner approves these items, in whole or item by item. No approved specification
-is changed by this document.
+**Status: approved by the project owner** (approval record below). No approved specification is
+changed by this document. Sections 1–7 keep the analysis as presented; "Recommendation" means
+"approved rule" unless the approval record says otherwise. **A9-6 was replaced by the owner's
+decision on virus scanning.**
+
+## Approval record
+
+| Item | Decision | Rationale recorded with the approval |
+|---|---|---|
+| W4-1 – W4-9 | Approved as recommended: lifecycle, validation, `reported_minutes` informational, versioning, review rules, feedback required for corrections, G1, independence from task status | Matches the approved API and keeps hours counted only through manual entries |
+| A9-1 | Approved: **PDF, DOCX, XLSX, JPG and PNG only** | — |
+| A9-2 | Approved: **10 MB per file, 5 files per version** | — |
+| A9-3, A9-4 | Approved: carry-forward between versions; private storage outside the web root, random names, restrictive permissions | — |
+| A9-5 | Approved: **immediate deletion of unused draft files only when no submitted version references them**; submitted-version attachments are never deleted before an approved retention policy | Data minimisation without losing evidence |
+| **A9-6 (replaced)** | **Virus scanning is required for production.** Implement a scanner interface and a quarantine workflow. If scanning is unavailable, files must not be treated as production-safe. Local development may use a clearly identified testing mode, which must not imply production readiness | Owner decision; supersedes the "accept the risk" proposal |
+| R17-1 – R17-4 | Approved: Full Admin by role; **Monitoring Admin only through explicit, auditable grants**; visibility, immutability and audit as proposed; review notes deferred to Phase 9 | Follows API §6.7 "Always [A]" |
+| W9-1, W9-2 | Approved: one open report per task per volunteer (draft, submitted, under_review, changes_requested), with the proposed concurrency protection | — |
+| FA-1 – FA-3 | Approved: drafts frozen on reassignment (author may read, not edit or submit; staff never see them); reports already returned for correction may still be corrected and resubmitted by their author; reports stay linked to their authors | — |
+| SEC-1 – SEC-4, AUD-1 – AUD-3 | Approved as recommended | — |
+
+Still pending and unaffected: AC-5, A11, R4/R5/W5 (review notes), R10, R14, S4, A12.
 
 **Sources** (folder `EHF_V3_Architecture_V1.4_Final`):
 
@@ -333,7 +351,7 @@ interim fail-closed rule; **[NEW]** not in any source, proposed here for the fir
 - **Alternative:** keep removed draft files until S4 decides.
 - **Consequences:** storage holds only submitted evidence and current drafts; nothing that staff relied on is ever removed.
 
-### A9-6 Virus scanning and image metadata
+### A9-6 Virus scanning and image metadata (superseded — see the approval record and "Scanning as implemented" below)
 - **Sources:**
   - API §10 [R] "Virus scanning isn't available on shared hosting (known risk)"
 - **Approved rule:** none. The risk is documented.
@@ -596,6 +614,27 @@ interim fail-closed rule; **[NEW]** not in any source, proposed here for the fir
 - **Consequences:** a complete review trail per version, without keeping private draft history.
 
 ---
+
+## Scanning as implemented (owner decision on A9-6)
+
+- **Scanner interface** (`Files\FileScanner`) with three implementations, chosen by `FILE_SCANNER`:
+  - `clamav` (ClamAV daemon over its INSTREAM protocol, `CLAMAV_ADDRESS`): the production scanner;
+  - `testing`: a clearly labelled development scanner. It is refused at start-up outside
+    `APP_ENV=local` or `testing`. It treats the standard EICAR test string as infected and everything
+    else as **unverified**;
+  - unset: no scanner, so every upload waits in quarantine.
+- **Quarantine workflow.** Every upload lands in a quarantine area first and is scanned
+  immediately.
+  - *Clean* (ClamAV) moves the file to the clean area.
+  - *Infected*: the file is deleted, nothing is recorded as an attachment, the upload is refused, and
+    the refusal is audited.
+  - *Scanner unavailable*: the file stays in quarantine as **pending**. It cannot be downloaded or
+    submitted, and a re-scan command retries it.
+  - *Testing mode*: the file goes to a separate "unverified" area and is reported as
+    `testing_unverified`, never as clean.
+- **No schema change.** The approved `files` table has no scan column, so the scan state is the
+  storage area the file is in. Every response reports it as `scan_status`.
+- `GET /system/health` reports the scanner mode, so a deployment without a real scanner is visible.
 
 ## Implementation impact once approved (for information)
 
