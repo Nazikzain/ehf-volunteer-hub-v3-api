@@ -187,7 +187,7 @@ final class ReferenceDataTest extends TestCase
         $inactive = array_column($this->db()->rows("SELECT CONCAT(domain, '.', code) AS v FROM status_catalogue WHERE active = 0"), 'v');
         sort($inactive);
         self::assertSame(
-            ['hours.voided', 'hours.withdrawn', 'hours_decision.void', 'hours_revision_kind.staff_correction', 'period.cancelled', 'period_event.cancelled', 'period_event.reopened'],
+            ['period.cancelled', 'period_event.cancelled', 'period_event.reopened'], // hours values activated by S04 (W3, R9)
             $inactive,
         );
         self::assertSame(0, (int) $this->db()->scalar("SELECT COUNT(*) FROM status_catalogue WHERE basis IN ('interim', 'proposed') AND active = 1"));
