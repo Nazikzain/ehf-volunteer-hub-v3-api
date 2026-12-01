@@ -10,7 +10,7 @@ use Ehf\Api\Tests\Support\TestSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Every endpoint (Phases 2–7) × every persona, against API V1.3.1 Appendix A (transcribed here, not
+ * Every endpoint (Phases 2–8) × every persona, against API V1.3.1 Appendix A (transcribed here, not
  * derived from the seeded bundles, so a wrong bundle fails this test).
  *
  * - Anonymous: public endpoints answer; every other endpoint is `401 unauthenticated`.
@@ -138,6 +138,18 @@ final class PermissionMatrixTest extends IntegrationTestCase
             'start review' => ['POST', '/api/v3/task-reports/999999/start-review', self::DECIDERS],
             'accept report' => ['POST', '/api/v3/task-reports/999999/accept', self::DECIDERS],
             'request correction' => ['POST', '/api/v3/task-reports/999999/request-correction', self::DECIDERS],
+            'own hours' => ['GET', '/api/v3/me/hours', self::V],
+            'submit hours' => ['POST', '/api/v3/me/hours', self::V],
+            'own hours entry' => ['GET', '/api/v3/me/hours/999999', self::V],
+            'edit own hours' => ['PATCH', '/api/v3/me/hours/999999', self::V],
+            'withdraw hours' => ['POST', '/api/v3/me/hours/999999/withdraw', self::V],
+            'hours queue' => ['GET', '/api/v3/hours', self::DECIDERS],
+            'hours detail' => ['GET', '/api/v3/hours/999999', self::DECIDERS],
+            'approve hours' => ['POST', '/api/v3/hours/999999/approve', self::DECIDERS],
+            'reject hours' => ['POST', '/api/v3/hours/999999/reject', self::DECIDERS],
+            'request hours correction' => ['POST', '/api/v3/hours/999999/request-correction', self::DECIDERS],
+            'correct approved hours (R9: explicit grant only)' => ['POST', '/api/v3/hours/999999/correct', []],
+            'void approved hours (R9: explicit grant only)' => ['POST', '/api/v3/hours/999999/void', []],
             'file download (record-checked)' => ['GET', '/api/v3/files/999999/download', self::SIGNED_IN],
             'security audit' => ['GET', '/api/v3/audit-logs/security', self::TM],
             'operational audit (R10: nobody)' => ['GET', '/api/v3/audit-logs/operational', []],
