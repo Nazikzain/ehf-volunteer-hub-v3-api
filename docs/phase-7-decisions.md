@@ -636,6 +636,30 @@ interim fail-closed rule; **[NEW]** not in any source, proposed here for the fir
   storage area the file is in. Every response reports it as `scan_status`.
 - `GET /system/health` reports the scanner mode, so a deployment without a real scanner is visible.
 
+## Implementation (Phase 7)
+
+Implemented on branch `phase-7-task-reports`; see CHANGELOG.md.
+
+- **Migration:** S03 (reference data only) adds `confidential.decision_notes.view` and `.create` to
+  the Full Admin bundle. No schema change.
+- **New settings:** `FILE_STORAGE_PATH`, `FILE_SCANNER`, `CLAMAV_ADDRESS`, `UPLOAD_MAX_FILE_BYTES`,
+  `UPLOAD_MAX_FILES_PER_VERSION`.
+- **Command:** `bin/rescan-quarantine` (shipped in the release package).
+- **Implementation choices** (existing API §4.3 codes only):
+
+  | Situation | Response |
+  |---|---|
+  | Infected upload | `422 validation_failed` (detail `malware_detected`); nothing stored; audited as refused |
+  | Submit while an attachment is pending a scan | `409 invalid_transition` (detail `scan_pending`) |
+  | Download of a file still in quarantine | `503 maintenance` |
+  | Uploads with no storage configured | `503 maintenance` |
+  | Second open report for the same task | `409 duplicate` (detail names the caller's own open report) |
+
+- **Scan state in testing mode.** Files that passed only the testing scanner may be submitted and
+  downloaded so the workflow can be exercised locally. They are always labelled
+  `testing_unverified` in responses and in the `X-EHF-Scan-Status` download header, and that mode is
+  refused at start-up outside local and testing environments.
+
 ## Implementation impact once approved (for information)
 
 - **One reference-data migration** (R17-1): two Full Admin bundle entries. No schema change.

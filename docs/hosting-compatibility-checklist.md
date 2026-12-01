@@ -45,6 +45,11 @@ Record the results in this file (date, who, plan name, result), then review them
 | 18 | Cookies and sessions between frontend and API domains | Depends on A3 | A free-subdomain staging API with a separately hosted frontend may need `SameSite=None`, which browsers may block (A3, H2) | Decide A3 first | — |
 | 19 | Backups and restore (A13) | Verify | Not relied on | Control panel backup screen; plan documentation | — |
 | 20 | Outbound HTTPS from PHP (optional leaked-password check, A6) | Verify | Verify | Plan documentation | — |
+| 21 | PHP `fileinfo` and `zip` extensions (A9-1 type checks) | Verify | Verify | `php -m` or the control panel PHP extensions screen | — |
+| 22 | `upload_max_filesize` and `post_max_size` above 10 MB (A9-2) | Verify | Verify | Control panel PHP options | — |
+| 23 | A writable directory **outside the web root** for `FILE_STORAGE_PATH` (A9-4) | Verify | Verify | File manager / SSH | — |
+| 24 | **ClamAV daemon (clamd) reachable from PHP** — required for production uploads (A9-6 as decided by the owner); without it uploads stay in quarantine | **Verify (blocking for production uploads)** | Verify | Ask the host; `clamdscan --version`; socket path | — |
+| 25 | Cron (or equivalent) to run `php bin/rescan-quarantine` | Verify | Verify | Control panel cron screen | — |
 
 If InfinityFree cannot run the API faithfully, the alternatives are a separate Hostinger staging
 subdomain and database, or local Docker staging (H2). Nothing is changed without approval.

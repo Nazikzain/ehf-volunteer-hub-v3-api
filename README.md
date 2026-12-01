@@ -5,13 +5,27 @@ The new, independent PHP backend for the Ethnic Health Forum Volunteer Hub V3: a
 
 | | |
 |---|---|
-| **Status** | **Phase 6 — projects, assignments and tasks** (on top of Phases 2–5). **Sign-in stays off until decisions A3–A7 are configured** ([docs/phase-4-decisions.md](docs/phase-4-decisions.md)); Phase 5 decisions in [docs/phase-5-decisions.md](docs/phase-5-decisions.md); W2 in [docs/phase-6-w2-decisions.md](docs/phase-6-w2-decisions.md) |
+| **Status** | **Phase 7 — task reports, attachments and decision notes** (on top of Phases 2–6). **Sign-in stays off until decisions A3–A7 are configured** ([docs/phase-4-decisions.md](docs/phase-4-decisions.md)); Phase 5 decisions in [docs/phase-5-decisions.md](docs/phase-5-decisions.md); W2 in [docs/phase-6-w2-decisions.md](docs/phase-6-w2-decisions.md); W4/A9/R17/W9 in [docs/phase-7-decisions.md](docs/phase-7-decisions.md) |
 | **Specifications** | Backend API Architecture V1.3.1 (approved) · MySQL Database Architecture V1.4 · Workflow & Business Rules V1.4 · Final Architecture Decision Package |
-| **Approved decisions used** | **A1** Slim 4 + php-di, Phinx, PhpSpreadsheet, mPDF, PHPMailer · **A2** MySQL 8.0.16+ and MariaDB 10.6+ compatibility · **H1** Git/SSH deployment preferred, FTP with checksums otherwise; dependencies built in CI and shipped · **REC, D1–D5, AC-4** (Phase 3) · **W1, R6, R12, R13, R18, AC-6 Option 1** (Phase 5) · **W2** (Phase 6) |
+| **Approved decisions used** | **A1** Slim 4 + php-di, Phinx, PhpSpreadsheet, mPDF, PHPMailer · **A2** MySQL 8.0.16+ and MariaDB 10.6+ compatibility · **H1** Git/SSH deployment preferred, FTP with checksums otherwise; dependencies built in CI and shipped · **REC, D1–D5, AC-4** (Phase 3) · **W1, R6, R12, R13, R18, AC-6 Option 1** (Phase 5) · **W2** (Phase 6) · **W4, A9, R17, W9** (Phase 7) |
 | **Frontend** | Separate repository `ehf-volunteer-hub-v3-frontend` |
 
 Nothing from the old backend, database, SQL, endpoints, authentication, configuration or secrets
 is reused (API §2.4).
+
+## What Phase 7 adds
+
+- Task reports (API §7.3, §7.8): private drafts, frozen versions on each submission, optional
+  review start, acceptance or correction with feedback, resubmission; one open report per task
+  per volunteer; frozen drafts for former assignees.
+- Attachments: PDF, DOCX, XLSX, JPG and PNG only (checked by extension and content), 10 MB per
+  file, 5 per version, carried forward on corrections, stored privately outside the web root.
+- **Virus scanning with quarantine** (required for production): a scanner interface with a ClamAV
+  client; files without a verdict stay in quarantine and cannot be submitted or downloaded; a
+  clearly labelled testing mode for local development only; `bin/rescan-quarantine`.
+- Record-checked downloads (`GET /files/{id}/download`), decision notes for Full Admin (Monitoring
+  Admin by explicit grant only), privacy-safe audit of every upload, decision and download.
+- OpenAPI 0.7.0 (96 operations).
 
 ## What Phase 6 adds
 
@@ -117,6 +131,7 @@ CORS origins for local development. **An unset `APP_ENV` means `production`** (s
 | `HSTS_ENABLED` | Send `Strict-Transport-Security` (cannot be off in staging/production) | on in staging/production |
 | `MAX_JSON_BODY_BYTES` | Largest JSON request body | `1048576` |
 | `LOG_PATH`, `LOG_LEVEL` | Application log file (JSON lines) and level | `storage/logs/app.log`, `info` |
+| `FILE_STORAGE_PATH`, `FILE_SCANNER`, `CLAMAV_ADDRESS`, `UPLOAD_MAX_*` | Private file storage outside `public/`, virus scanner (`clamav`; `testing` only locally), upload limits (A9) | unset = uploads off; no scanner = quarantine |
 | `AUTH_*` (10 variables) | Sign-in, session, password and rate-limit values (decisions A3, A4, A6, A7, pending) | unset = sign-in off; partial = start-up error |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Runtime database user (Phase 3 onwards) | unset |
 
@@ -218,5 +233,5 @@ storage/logs/      private application logs (not committed)
 
 ## Phase boundary
 
-Phase 6 stops here. Task reports and private file storage (Phase 7) start only after approval.
+Phase 7 stops here. Manual hours (Phase 8) start only after approval.
 See the remaining blockers in [CHANGELOG.md](CHANGELOG.md).

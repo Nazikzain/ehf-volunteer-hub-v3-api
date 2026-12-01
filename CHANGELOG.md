@@ -1,5 +1,55 @@
 # Changelog
 
+## Phase 7 — Task reports, attachments and decision notes (awaiting approval)
+
+Implements API V1.3.1 §7.3 (task reports), §7.8 and §10 with W4, A9, R17, W9 and the
+former-assignee rules approved, and the owner's decision that virus scanning is required for
+production (docs/phase-7-decisions.md).
+
+### Added
+- Migration S03 (reference data): `confidential.decision_notes.view`/`.create` for Full Admin
+  (R17-1). Monitoring Admin only through explicit grants (R17-2). No schema change.
+- 13 endpoints: `/me/task-reports` (list, create, show, edit, submit, add and remove attachment),
+  `/task-reports` (queue, detail, start-review, accept, request-correction), and
+  `GET /files/{id}/download`.
+- Report rules:
+  - W4: lifecycle; title and work summary required at submission; reported minutes informational
+    (1–100,000) and never hours; no effect on the task.
+  - Frozen versions on each submission; G1; feedback required for corrections.
+  - W9: one open report per task per volunteer, under a task lock.
+  - FA-1/FA-2: frozen drafts for former assignees; returned reports can still be corrected by their author.
+- Files:
+  - Allowlist checked by extension and content (OOXML structure; no macros, archives, SVG or executables).
+  - 10 MB per file and 5 per version.
+  - Carry-forward of the decided version's files on correction.
+  - Private storage outside the web root (random keys, 0700/0600, deny-all .htaccess).
+  - Unused draft files deleted immediately; submitted files never deleted.
+- Virus scanning (A9-6 as decided):
+  - `Files\FileScanner` with ClamAV (clamd INSTREAM), testing (local only, never "clean") and none.
+  - Quarantine areas; pending files cannot be submitted or downloaded.
+  - `bin/rescan-quarantine`.
+  - `file_scanning` in `GET /system/health`.
+- Downloads checked against the owning record on every request: author, or staff for submitted
+  versions; otherwise `404`. Always `attachment`, `nosniff`, `no-store`.
+- Audit: report, decision, upload, removal and download events; `note.viewed` when notes are shown.
+  Details hold ids, counts, sizes and types only.
+- OpenAPI 0.7.0 (96 operations), `AttachmentResult` schema, multipart upload.
+- Tests:
+  - unit tests for type detection, the scanners (with a fake clamd) and file settings;
+  - integration suites for reports and attachments;
+  - permission matrix extended to 96 endpoints.
+
+### Still pending
+AC-5, A11 (report notifications), R4/R5/W5 (review notes, Phase 9), R10, R14, S4 (retention).
+
+### Remaining blockers for Phase 8
+1. Project-owner approval of Phase 7.
+2. Phase 8 decisions: W3 (hours validation, backdating, overlap, start/end times, withdrawal) and
+   R9 (who may correct or void approved hours).
+3. For production uploads: a ClamAV daemon on the host (hosting checklist item 24) — without it
+   every upload stays in quarantine.
+4. Still open for real use: A3–A7, RS4, R7, A5, A11; read-only hosting checks (items 21–25 added).
+
 ## Phase 6 — Projects, assignments and tasks (awaiting approval)
 
 Implements API V1.3.1 §7.5, §7.6, §7.7 and the `/me` projects, assignments and tasks of §7.3,

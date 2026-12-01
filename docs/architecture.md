@@ -55,6 +55,19 @@ Pending decisions are handled as described in [phase-4-decisions.md](phase-4-dec
 | Audit | `AuditLogger`: success records inside the action's transaction; refusals (route gate, guards, sign-in failures) recorded separately; SHA-256 hash chain checked by `GET /audit-logs/verify`; shortened IP addresses; no secrets or personal values in details |
 | Lost updates | `version` on account status actions and exception decisions (`409 stale_version`) |
 
+## Task reports and files (Phase 7)
+
+See [phase-7-decisions.md](phase-7-decisions.md).
+
+| Topic | Implementation |
+|---|---|
+| Privacy of drafts | Staff responses are built only from `task_report_versions`, decisions and version-bound attachments; the working columns of `task_reports` are returned only to the author |
+| Storage | `Files\FileStore`: `FILE_STORAGE_PATH` (refused inside `public/`), areas `quarantine/`, `clean/`, `unverified/`, random 64-hex keys, 0700/0600 |
+| Scanning | `Files\FileScanner` (`ClamAvScanner`, `TestingScanner`, `NoScanner`); the area holds the scan state, so no schema change; `bin/rescan-quarantine` retries quarantined files |
+| Types | `Files\FileTypeDetector`: extension and content must agree; OOXML structure checked, macros refused |
+| Downloads | `FileService::forDownload`: owning record checked on every request; quarantined files `503`; streamed as attachments |
+| Uploads in the pipeline | `multipart/form-data` passes the JSON parser with its form fields dropped, limited to the file size plus overhead |
+
 ## Projects, assignments and tasks (Phase 6)
 
 See [phase-6-w2-decisions.md](phase-6-w2-decisions.md).
@@ -127,6 +140,7 @@ These are technical defaults inside approved rules; none of them settles a pendi
   governance and audit (see above).
 - Phase 5 added volunteer records, provisioning and the own profile (see above).
 - Phase 6 added projects, assignments and tasks (see above).
-- Still not implemented: the business workflows of Phases 7–11 and the endpoints blocked by
+- Phase 7 added task reports, attachments, scanning and decision notes (see above).
+- Still not implemented: the business workflows of Phases 8–11 and the endpoints blocked by
   pending decisions (phase-4-decisions.md, phase-5-decisions.md). PhpSpreadsheet, mPDF and PHPMailer (approved
   under A1) are added in the phase that first uses each.
