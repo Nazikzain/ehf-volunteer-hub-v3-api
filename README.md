@@ -5,13 +5,24 @@ The new, independent PHP backend for the Ethnic Health Forum Volunteer Hub V3: a
 
 | | |
 |---|---|
-| **Status** | **Phase 7 — task reports, attachments and decision notes** (on top of Phases 2–6). **Sign-in stays off until decisions A3–A7 are configured** ([docs/phase-4-decisions.md](docs/phase-4-decisions.md)); Phase 5 decisions in [docs/phase-5-decisions.md](docs/phase-5-decisions.md); W2 in [docs/phase-6-w2-decisions.md](docs/phase-6-w2-decisions.md); W4/A9/R17/W9 in [docs/phase-7-decisions.md](docs/phase-7-decisions.md) |
+| **Status** | **Phase 8 — volunteer hours and approved-hours corrections** (on top of Phases 2–7). **Sign-in stays off until decisions A3–A7 are configured** ([docs/phase-4-decisions.md](docs/phase-4-decisions.md)); Phase 5 decisions in [docs/phase-5-decisions.md](docs/phase-5-decisions.md); W2 in [docs/phase-6-w2-decisions.md](docs/phase-6-w2-decisions.md); W4/A9/R17/W9 in [docs/phase-7-decisions.md](docs/phase-7-decisions.md); W3/R9 in [docs/phase-8-decisions.md](docs/phase-8-decisions.md) |
 | **Specifications** | Backend API Architecture V1.3.1 (approved) · MySQL Database Architecture V1.4 · Workflow & Business Rules V1.4 · Final Architecture Decision Package |
-| **Approved decisions used** | **A1** Slim 4 + php-di, Phinx, PhpSpreadsheet, mPDF, PHPMailer · **A2** MySQL 8.0.16+ and MariaDB 10.6+ compatibility · **H1** Git/SSH deployment preferred, FTP with checksums otherwise; dependencies built in CI and shipped · **REC, D1–D5, AC-4** (Phase 3) · **W1, R6, R12, R13, R18, AC-6 Option 1** (Phase 5) · **W2** (Phase 6) · **W4, A9, R17, W9** (Phase 7) |
+| **Approved decisions used** | **A1** Slim 4 + php-di, Phinx, PhpSpreadsheet, mPDF, PHPMailer · **A2** MySQL 8.0.16+ and MariaDB 10.6+ compatibility · **H1** Git/SSH deployment preferred, FTP with checksums otherwise; dependencies built in CI and shipped · **REC, D1–D5, AC-4** (Phase 3) · **W1, R6, R12, R13, R18, AC-6 Option 1** (Phase 5) · **W2** (Phase 6) · **W4, A9, R17, W9** (Phase 7) · **W3, R9** (Phase 8) |
 | **Frontend** | Separate repository `ehf-volunteer-hub-v3-frontend` |
 
 Nothing from the old backend, database, SQL, endpoints, authentication, configuration or secrets
 is reused (API §2.4).
+
+## What Phase 8 adds
+
+- Manual volunteer hours (API §7.3, §7.9) in whole minutes only: 1–1,440 per entry and per UK day,
+  no future dates, at most 90 days back, assigned on the date, exact duplicates refused; submit,
+  withdraw while submitted, edit only when a correction is requested, every change a revision.
+- Review by Full Admin and Monitoring Admin (G1; decision notes per R17) with totals.
+- **R9:** changes to approved hours only by named staff holding an explicit grant of at most
+  90 days; corrections **and** voids need a second person (never the initiator, never the
+  volunteer); counted hours change only once approved; certificate and completed-period locks.
+- Task report minutes never become hours. OpenAPI 0.8.0 (108 operations).
 
 ## What Phase 7 adds
 
@@ -233,5 +244,5 @@ storage/logs/      private application logs (not committed)
 
 ## Phase boundary
 
-Phase 7 stops here. Manual hours (Phase 8) start only after approval.
+Phase 8 stops here. Performance reviews (Phase 9) start only after approval.
 See the remaining blockers in [CHANGELOG.md](CHANGELOG.md).

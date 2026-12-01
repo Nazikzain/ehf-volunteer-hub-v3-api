@@ -9,7 +9,7 @@ credentials. Migrations build the schema in an **empty** database.
 
 ## 1. What the migrations build
 
-21 Phinx migrations in `database/migrations/`: the 19 of Database V1.4 §6.3, then S02 (Phase 5) and S03 (Phase 7):
+22 Phinx migrations in `database/migrations/`: the 19 of Database V1.4 §6.3, then S02 (Phase 5), S03 (Phase 7) and S04 (Phase 8):
 
 | Migration | Contents |
 |---|---|
@@ -33,6 +33,7 @@ credentials. Migrations build the schema in an **empty** database.
 | M18 `CreateSettingsRetentionAudit` | `settings`, `retention_policies`, `audit_logs` |
 | S01 `SeedReferenceData` | Reference data (section 4) |
 | S02 `SeedPhase5FieldAccess` | Phase 5 field access: R6 and R13 reference data (section 4); no schema change |
+| S04 `ActivatePhase8HoursStatuses` | Phase 8: activates `hours.withdrawn`, `hours.voided`, `hours_revision_kind.staff_correction`, `hours_decision.void` (W3, R9); no schema change |
 | S03 `SeedPhase7DecisionNotes` | Phase 7: `confidential.decision_notes.view`/`.create` for Full Admin (R17-1); no schema change |
 
 Result: **57 tables** (56 + `schema_migrations`, the Phinx log), 177 foreign keys (all

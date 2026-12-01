@@ -1,5 +1,46 @@
 # Changelog
 
+## Phase 8 — Volunteer hours and approved-hours corrections (awaiting approval)
+
+Implements API V1.3.1 §7.3 (hours) and §7.9 with W3 and R9 as approved by the project owner
+(docs/phase-8-decisions.md).
+
+### Added
+- Migration S04 (reference data): activates `hours.withdrawn`, `hours.voided`,
+  `hours_revision_kind.staff_correction` and `hours_decision.void`. No schema change; no role
+  bundle change.
+- 12 endpoints: `/me/hours` (list with totals, submit, show, edit, withdraw) and `/hours` (queue with
+  totals and `status=pending_change`, detail, approve, reject, request-correction, correct, void).
+- W3 rules:
+  - Minutes only (no start or end times).
+  - 1–1,440 minutes per entry and per volunteer per UK day across live entries.
+  - No future dates; at most 90 days back (checked when the date is set or changed).
+  - Assigned to the project on the date; the task must be the volunteer's.
+  - Exact duplicates of live entries refused; checks serialised per volunteer.
+  - Withdraw only while submitted; edit only when a correction is requested.
+  - Every change is an immutable revision; reasons only for volunteers.
+- R9 rules:
+  - `hours.approved.correct` / `.void` granted only to named Full Admin or Monitoring Admin users,
+    with an expiry of at most 90 days (new grant guard).
+  - Corrections and voids are pending until a second person — neither the initiator nor the
+    volunteer — approves; declining leaves the entry approved; one pending change at a time.
+  - Counted hours unchanged while pending.
+  - `409 locked_by_certificate` / `period_completed` guards.
+- Audit: hours events with revision numbers and minutes before and after; refusals (G1, four-eyes,
+  notes) logged; no free text.
+- OpenAPI 0.8.0 (108 operations); `meta.totals` added to the Meta schema (API §7.9).
+- Tests: hours lifecycle and R9 suites; permission matrix extended to 108 endpoints.
+
+### Still pending
+W6, W7, S2 (periods and certificates — the R9 locks are in place but inert until Phase 10), A11
+(hours notifications), R10, R14, R16, S1, S4.
+
+### Remaining blockers for Phase 9
+1. Project-owner approval of Phase 8.
+2. Phase 9 decisions: R4 (who authors reviews), R5 (who approves and publishes), R20 (review
+   history), W5 (review workflow), S3 (criteria settings), and the review-notes half of R17.
+3. Still open for real use: A3–A7, RS4, R7, A5, A11, ClamAV on the host; read-only hosting checks.
+
 ## Phase 7 — Task reports, attachments and decision notes (awaiting approval)
 
 Implements API V1.3.1 §7.3 (task reports), §7.8 and §10 with W4, A9, R17, W9 and the

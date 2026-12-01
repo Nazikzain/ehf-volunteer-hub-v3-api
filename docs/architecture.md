@@ -55,6 +55,17 @@ Pending decisions are handled as described in [phase-4-decisions.md](phase-4-dec
 | Audit | `AuditLogger`: success records inside the action's transaction; refusals (route gate, guards, sign-in failures) recorded separately; SHA-256 hash chain checked by `GET /audit-logs/verify`; shortened IP addresses; no secrets or personal values in details |
 | Lost updates | `version` on account status actions and exception decisions (`409 stale_version`) |
 
+## Hours (Phase 8)
+
+See [phase-8-decisions.md](phase-8-decisions.md).
+
+| Topic | Implementation |
+|---|---|
+| Counted values | `hours_entries` always holds the counted values; totals sum approved entries |
+| Pending staff changes | A correction is a `staff_correction` revision with no decision yet; a void is a single `void` decision while the entry is still `approved`. A second person approves or declines through the normal decision endpoints (four-eyes) |
+| Concurrency | The volunteer row is locked for the daily-limit and duplicate checks; the entry row for decisions; `version` everywhere |
+| Grants | `AccessService` refuses `hours.approved.*` grants without an expiry of at most 90 days, or to anyone but an active Full Admin or Monitoring Admin |
+
 ## Task reports and files (Phase 7)
 
 See [phase-7-decisions.md](phase-7-decisions.md).
@@ -141,6 +152,7 @@ These are technical defaults inside approved rules; none of them settles a pendi
 - Phase 5 added volunteer records, provisioning and the own profile (see above).
 - Phase 6 added projects, assignments and tasks (see above).
 - Phase 7 added task reports, attachments, scanning and decision notes (see above).
-- Still not implemented: the business workflows of Phases 8–11 and the endpoints blocked by
+- Phase 8 added hours and four-eyes corrections (see above).
+- Still not implemented: the business workflows of Phases 9–11 and the endpoints blocked by
   pending decisions (phase-4-decisions.md, phase-5-decisions.md). PhpSpreadsheet, mPDF and PHPMailer (approved
   under A1) are added in the phase that first uses each.
