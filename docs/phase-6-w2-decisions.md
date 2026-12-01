@@ -1,8 +1,23 @@
-# Phase 6 preparation: W2 decision document (for approval)
+# Phase 6: W2 decisions (approved)
 
-**Status: proposal. Nothing in this document is approved.** Phase 6 implementation starts only
-after the project owner approves W2 (in whole or item by item). No approved specification is
-changed by this document.
+**Status: approved by the project owner on 2026-12-01** — W2-1 to W2-20 as recommended, with W2-8
+confirmed as "active projects only" and the [NEW] rule in W2-18 approved. See the approval record
+below. No approved specification (API V1.3.1, Database V1.4, Workflow V1.4) is changed by this
+document; where a source differs (W2-8), the approved API wording is followed and the difference
+is recorded here only.
+
+## Approval record (2026-12-01)
+
+| Item | Decision | Rationale recorded with the approval |
+|---|---|---|
+| W2-1 – W2-7 | Approved as recommended | Statuses already seeded; final states keep history meaningful; blocking keeps every change explicit |
+| W2-8 | **Active projects only** for volunteer assignment (API §7.6). Planned projects may have tasks prepared; volunteers are assigned once the project is active | The approved API governs; WF-06 "planned or active" is not applied and is left for an editorial correction at its next revision |
+| W2-9 – W2-17 | Approved as recommended | — |
+| W2-18 | Existing permission matrix approved, **plus**: a user cannot assign the volunteer record linked to their own account (assignments and task assignment) | Extends the approved REC separation-of-duties rule (WF-03) |
+| W2-19, W2-20 | Approved as recommended | — |
+| General | **Blocking rules are preferred over cascades.** Nothing automatically cancels, ends, reassigns or modifies related records | The alternatives offered in W2-3 (cascade) and W2-10 (auto-unassign) are **not** adopted |
+
+Still pending and not affected: AC-5 (automatic task status changes), R14, R10, W3, W4, W9, A11.
 
 **Sources** (folder `EHF_V3_Architecture_V1.4_Final`):
 
@@ -12,6 +27,9 @@ changed by this document.
 | DB | MySQL Database Architecture V1.4 |
 | WF | Workflow & Business Rules V1.4 |
 | DP | Final Architecture Decision Package |
+
+The sections below keep the analysis as it was presented for approval; "Recommendation" now
+means "approved rule" unless the approval record says otherwise.
 
 **Labels**, as in the sources: **[A]** approved; **[R]** recommended, not approved; **[IFC]**
 interim fail-closed rule; **[NEW]** not in any source, proposed here for the first time.
@@ -32,7 +50,7 @@ interim fail-closed rule; **[NEW]** not in any source, proposed here for the fir
 
 ---
 
-## Summary of the decisions requested
+## Summary of the decisions (all approved)
 
 | ID | Topic | Recommendation in one line |
 |---|---|---|
@@ -43,7 +61,7 @@ interim fail-closed rule; **[NEW]** not in any source, proposed here for the fir
 | W2-5 | Project staff and `project_role` | Staff = an active account holding `full_admin` or `monitoring_admin`. `project_role` is optional free text (≤ 40) and grants nothing |
 | W2-6 | Project validation | Name unique ignoring case; date order; text length limits |
 | W2-7 | Assignment statuses and transitions | Approve `active → ended` (final). Re-assigning means a new assignment |
-| W2-8 | Project status needed to assign a volunteer | `active` only, as written in API §7.6 (WF-06 says "planned or active": owner to confirm) |
+| W2-8 | Project status needed to assign a volunteer | `active` only, as written in API §7.6 (**confirmed by the owner**) |
 | W2-9 | Assignment dates and edits | Dates inside the project's dates; ended assignments are read-only; no automatic ending |
 | W2-10 | Ending an assignment while the volunteer holds open tasks | Block (`409`) until those tasks are reassigned or closed |
 | W2-11 | Task status values and "overdue" | Approve the five values. Overdue = due date before today (UK date) and status not submitted, completed or cancelled |
@@ -505,13 +523,18 @@ All rows apply W2-6, W2-9, W2-14 and W2-16. Every PATCH and action request also 
 
 ---
 
+## Implementation (Phase 6)
+
+Implemented on branch `phase-6-projects-tasks`; see CHANGELOG.md. No migration was needed: every
+value and table already existed (Phase 3).
+
 ## What approval enables
 
 - **Approving W2-1 to W2-20** lets Phase 6 implement API §7.5–7.7 and `GET /me/projects`, `/me/assignments`, `/me/tasks`, `/me/tasks/{id}` and `POST /me/tasks/{id}/progress`.
 - **No schema migration is expected.** Every value is already in the status catalogue, and every table and constraint already exists.
 - **The OpenAPI contract** would gain these endpoints in version 0.6.0. W2-8 (if approved as recommended) and the other clarifications would be recorded there, without changing the approved API text.
 
-**Approval form:**
+**Approval form (completed 2026-12-01: all approved; W2-8 active only; W2-10 block; W2-3 block):**
 - Approve all as recommended ☐, or item by item:
   - W2-1 ☐ · W2-2 ☐ · W2-3 ☐ · W2-4 ☐ · W2-5 ☐ · W2-6 ☐ · W2-7 ☐ · W2-8 ☐ (active only / planned or active) · W2-9 ☐ · W2-10 ☐ (block / auto-unassign)
   - W2-11 ☐ · W2-12 ☐ · W2-13 ☐ · W2-14 ☐ · W2-15 ☐ · W2-16 ☐ · W2-17 ☐ · W2-18 ☐ (incl. [NEW] rule ☐) · W2-19 ☐ · W2-20 ☐
