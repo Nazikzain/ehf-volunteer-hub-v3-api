@@ -1,17 +1,19 @@
 openapi: 3.1.0
 info:
   title: EHF Volunteer Hub V3 API
-  version: 0.5.0
+  version: 0.6.0
   description: 'Contract for the EHF Volunteer Hub V3 backend, written from Backend API Architecture Specification
     V1.3.1 (approved). Paths are added phase by phase after each approval gate (API §12). Phase 4: authentication
     and sessions, accounts, roles, grants, sessions, System Owner governance, operational exceptions, audit logs
-    and system health. Phase 5: volunteer records, portal provisioning and the own profile. Endpoints blocked by
-    an unresolved decision are not included (docs/phase-4-decisions.md, docs/phase-5-decisions.md).'
+    and system health. Phase 5: volunteer records, portal provisioning and the own profile. Phase 6: projects, activities,
+    staff, assignments, tasks and the own projects, assignments and tasks (W2). Endpoints blocked by an unresolved
+    decision are not included (docs/phase-4-decisions.md, docs/phase-5-decisions.md, docs/phase-6-w2-decisions.md).'
   x-architecture-specification: Backend API Architecture V1.3.1
 servers:
 - url: /api/v3
   description: Every route is under /api/v3 (API §2.2).
 tags:
+- name: assignments
 - name: audit-logs
 - name: auth
 - name: health
@@ -19,10 +21,12 @@ tags:
 - name: operational-exceptions
 - name: permissions
 - name: portal-provisioning
+- name: projects
 - name: roles
 - name: sessions
 - name: system
 - name: system-owners
+- name: tasks
 - name: users
 - name: volunteers
 paths:
@@ -3502,6 +3506,1798 @@ paths:
           $ref: '#/components/responses/Error'
         '500':
           $ref: '#/components/responses/Error'
+  /me/projects:
+    get:
+      tags:
+      - me
+      operationId: getMeProjects
+      summary: 'Projects the volunteer is or was assigned to (limited fields: id, name, description, dates, status).'
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.projects.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/assignments:
+    get:
+      tags:
+      - me
+      operationId: getMeAssignments
+      summary: Own assignments, view only.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.projects.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/tasks:
+    get:
+      tags:
+      - me
+      operationId: getMeTasks
+      summary: Tasks whose current assignee is the caller (W2-16). Schema VolunteerTask.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.tasks.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/tasks/{id}:
+    get:
+      tags:
+      - me
+      operationId: getMeTasksId
+      summary: Own task with its history; staff identities and staff notes are not shown (W2-20).
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: self.tasks.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /me/tasks/{id}/progress:
+    post:
+      tags:
+      - me
+      operationId: postMeTasksIdProgress
+      summary: Update progress on an own open task (W2-13). Changes progress only; the status is changed by Full
+        Admin while AC-5 is pending.
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: self.tasks.progress
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: task.progress_updated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                progress_percent:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+              required:
+              - progress_percent
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects:
+    get:
+      tags:
+      - projects
+      operationId: getProjects
+      summary: Browse projects. Schema Project.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: projects.browse
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - projects
+      operationId: postProjects
+      summary: Create a project (status planned). Name unique ignoring case (W2-6).
+      security:
+      - sessionCookie: []
+      x-action-type: create
+      x-permission: projects.create
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.created
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                start_date:
+                  type: string
+                  format: date
+                description:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                objectives:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                end_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+              required:
+              - name
+              - start_date
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}:
+    get:
+      tags:
+      - projects
+      operationId: getProjectsId
+      summary: Project detail, with active_assignments and open_tasks counts.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: projects.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+      - projects
+      operationId: patchProjectsId
+      summary: Edit; not when completed or cancelled (W2-4).
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: projects.edit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.updated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                description:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                objectives:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 5000
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}/status-changes:
+    post:
+      tags:
+      - projects
+      operationId: postProjectsIdStatusChanges
+      summary: 'W2-2: planned→active|cancelled; active→on_hold|completed|cancelled; on_hold→active|completed|cancelled.
+        Reason required for on_hold, completed, cancelled. W2-3: completing or cancelling is refused (409 invalid_transition)
+        while assignments are active or tasks open; nothing is changed automatically.'
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: projects.status.change
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.status_changed
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                to_status:
+                  type: string
+                  enum:
+                  - planned
+                  - active
+                  - on_hold
+                  - completed
+                  - cancelled
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+              - to_status
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}/activities:
+    get:
+      tags:
+      - projects
+      operationId: getProjectsIdActivities
+      summary: Activities (active and deactivated).
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: projects.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - projects
+      operationId: postProjectsIdActivities
+      summary: Add an activity (unique name per project, ignoring case).
+      security:
+      - sessionCookie: []
+      x-action-type: create
+      x-permission: project_activities.create
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.activity_created
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+              required:
+              - name
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}/activities/{aid}:
+    patch:
+      tags:
+      - projects
+      operationId: patchProjectsIdActivitiesAid
+      summary: Rename an active activity.
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: project_activities.edit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.activity_updated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: aid
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+              - name
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}/activities/{aid}/deactivate:
+    post:
+      tags:
+      - projects
+      operationId: postProjectsIdActivitiesAidDeactivate
+      summary: Deactivate an activity (never deleted).
+      security:
+      - sessionCookie: []
+      x-action-type: deactivate
+      x-permission: project_activities.deactivate
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.activity_deactivated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: aid
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}/staff:
+    get:
+      tags:
+      - projects
+      operationId: getProjectsIdStaff
+      summary: Project staff, including removed rows (display name only).
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: projects.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - projects
+      operationId: postProjectsIdStaff
+      summary: 'Add a staff member: an active Full Admin or Monitoring Admin account (W2-5). project_role is free
+        text and grants nothing.'
+      security:
+      - sessionCookie: []
+      x-action-type: manage
+      x-permission: project_staff.add
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.staff_added
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                user_id:
+                  type: integer
+                  minimum: 1
+                project_role:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+              required:
+              - user_id
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /projects/{id}/staff/{sid}:
+    delete:
+      tags:
+      - projects
+      operationId: deleteProjectsIdStaffSid
+      summary: Remove a staff member (row kept).
+      security:
+      - sessionCookie: []
+      x-action-type: manage
+      x-permission: project_staff.remove
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: project.staff_removed
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '204':
+          description: Done.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /assignments:
+    get:
+      tags:
+      - assignments
+      operationId: getAssignments
+      summary: Browse assignments (volunteer basic fields only). Schema Assignment.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: assignments.browse
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: volunteer_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: project_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - assignments
+      operationId: postAssignments
+      summary: Assign a volunteer (accepted or active, W1) to an active project (W2-8). Dates inside the project
+        dates (W2-9). Not the volunteer record linked to one's own account (W2-18).
+      security:
+      - sessionCookie: []
+      x-action-type: create
+      x-permission: assignments.create
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      - W2-18
+      x-workflow-dependency: none
+      x-audit: assignment.created
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                volunteer_id:
+                  type: integer
+                  minimum: 1
+                project_id:
+                  type: integer
+                  minimum: 1
+                role:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+              required:
+              - volunteer_id
+              - project_id
+              - role
+              - start_date
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /assignments/{id}:
+    patch:
+      tags:
+      - assignments
+      operationId: patchAssignmentsId
+      summary: Edit role or end_date of an active assignment.
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: assignments.edit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: assignment.updated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                role:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                end_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /assignments/{id}/end:
+    post:
+      tags:
+      - assignments
+      operationId: postAssignmentsIdEnd
+      summary: End an assignment (final). end_date not in the future (UK date). Refused (409) while the volunteer
+        holds open tasks in the project (W2-10).
+      security:
+      - sessionCookie: []
+      x-action-type: deactivate
+      x-permission: assignments.end
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: assignment.ended
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                end_date:
+                  type: string
+                  format: date
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+              - end_date
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /tasks:
+    get:
+      tags:
+      - tasks
+      operationId: getTasks
+      summary: Browse tasks; overdue=true|false (W2-11). Schema Task.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: tasks.browse
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: project_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: volunteer_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: overdue
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - tasks
+      operationId: postTasks
+      summary: Create a task in a planned or active project; optional assignee (one active assignee, W2-15).
+      security:
+      - sessionCookie: []
+      x-action-type: create
+      x-permission: tasks.create
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      - W2-18
+      x-workflow-dependency: none
+      x-audit: task.created
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                project_id:
+                  type: integer
+                  minimum: 1
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                priority:
+                  type: string
+                  enum:
+                  - high
+                  - medium
+                  - low
+                description:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 10000
+                instructions:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 10000
+                deliverables:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 10000
+                start_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                due_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                assignee_volunteer_id:
+                  type: integer
+                  minimum: 1
+              required:
+              - project_id
+              - title
+              - priority
+      responses:
+        '201':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /tasks/{id}:
+    get:
+      tags:
+      - tasks
+      operationId: getTasksId
+      summary: Task detail with calculated is_overdue and current assignee.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: tasks.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+      - tasks
+      operationId: patchTasksId
+      summary: Edit an open task; project_id cannot change (422 field_not_editable).
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: tasks.edit
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: task.updated
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 10000
+                instructions:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 10000
+                deliverables:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 10000
+                priority:
+                  type: string
+                  enum:
+                  - high
+                  - medium
+                  - low
+                start_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                due_date:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+              required:
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /tasks/{id}/events:
+    get:
+      tags:
+      - tasks
+      operationId: getTasksIdEvents
+      summary: Task history.
+      security:
+      - sessionCookie: []
+      x-action-type: view
+      x-permission: tasks.view
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards: []
+      x-workflow-dependency: none
+      x-audit: none
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /tasks/{id}/assign:
+    post:
+      tags:
+      - tasks
+      operationId: postTasksIdAssign
+      summary: 'Assign or reassign (W2-16): active project; volunteer accepted or active and actively assigned to
+        the project; reason required when replacing; status and progress unchanged; the same volunteer again changes
+        nothing.'
+      security:
+      - sessionCookie: []
+      x-action-type: manage
+      x-permission: tasks.assign
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      - W2-18
+      x-workflow-dependency: none
+      x-audit: task.assigned
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                volunteer_id:
+                  type: integer
+                  minimum: 1
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+              - volunteer_id
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /tasks/{id}/status-changes:
+    post:
+      tags:
+      - tasks
+      operationId: postTasksIdStatusChanges
+      summary: 'W2-12 (manual while AC-5 is pending): not_started→in_progress|cancelled; in_progress→submitted|completed|cancelled;
+        submitted→in_progress|completed|cancelled. Reason required for cancelled and submitted→in_progress.'
+      security:
+      - sessionCookie: []
+      x-action-type: edit
+      x-permission: tasks.status.change
+      x-scope: organisation
+      x-context: none
+      x-field-sets: []
+      x-guards:
+      - G9
+      x-workflow-dependency: none
+      x-audit: task.status_changed
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                to_status:
+                  type: string
+                  enum:
+                  - not_started
+                  - in_progress
+                  - submitted
+                  - completed
+                  - cancelled
+                version:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+              - to_status
+              - version
+      responses:
+        '200':
+          description: Success.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
 components:
   headers:
     XRequestId:
@@ -3886,6 +5682,268 @@ components:
               type: string
               format: date-time
           description: null when no invitation was sent (send_invitation false). Sending needs A5/A11.
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        objectives:
+          type:
+          - string
+          - 'null'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        status:
+          type: string
+          enum:
+          - planned
+          - active
+          - on_hold
+          - completed
+          - cancelled
+        active_assignments:
+          type: integer
+        open_tasks:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+    Assignment:
+      type: object
+      description: Volunteer basic fields only (API §7.6).
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        volunteer:
+          type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            reference:
+              type: string
+            name:
+              type: string
+            status:
+              type: string
+              enum:
+              - draft
+              - accepted
+              - active
+              - inactive
+              - ended
+              - withdrawn
+        project:
+          type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+            status:
+              type: string
+        role:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        status:
+          type: string
+          enum:
+          - active
+          - ended
+        ended_at:
+          type:
+          - string
+          - 'null'
+        ended_by:
+          type:
+          - integer
+          - 'null'
+        end_reason:
+          type:
+          - string
+          - 'null'
+        version:
+          type: integer
+          minimum: 1
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        project:
+          type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+            status:
+              type: string
+        title:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        instructions:
+          type:
+          - string
+          - 'null'
+        deliverables:
+          type:
+          - string
+          - 'null'
+        priority:
+          type: string
+          enum:
+          - high
+          - medium
+          - low
+        start_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        due_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - submitted
+          - completed
+          - cancelled
+        progress_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        is_overdue:
+          type: boolean
+          description: 'W2-11: due date before today (Europe/London) while not_started or in_progress.'
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        assignee:
+          type:
+          - object
+          - 'null'
+          properties:
+            volunteer_id:
+              type: integer
+              minimum: 1
+            reference:
+              type: string
+            name:
+              type: string
+        version:
+          type: integer
+          minimum: 1
+    VolunteerTask:
+      type: object
+      description: 'Own task as the volunteer sees it; GET /me/tasks/{id} adds events [{type, from_status, to_status,
+        progress_percent, note (own notes only), by: you|staff, occurred_at}].'
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        project:
+          type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+            status:
+              type: string
+        title:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        instructions:
+          type:
+          - string
+          - 'null'
+        deliverables:
+          type:
+          - string
+          - 'null'
+        priority:
+          type: string
+          enum:
+          - high
+          - medium
+          - low
+        start_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        due_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - submitted
+          - completed
+          - cancelled
+        progress_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        is_overdue:
+          type: boolean
+          description: 'W2-11: due date before today (Europe/London) while not_started or in_progress.'
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
   securitySchemes:
     sessionCookie:
       type: apiKey

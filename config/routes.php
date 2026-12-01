@@ -12,17 +12,23 @@ declare(strict_types=1);
  *     — sending email needs A11 (and token lifetimes, A5);
  *   POST /system-owners — owner eligibility needs R7.
  * Phase 5 adds volunteer records (§7.4), portal provisioning (§7.2) and /me/profile (§7.3).
- * Not yet: other /me/* endpoints, settings and the business endpoints of Phases 6–11.
+ * Phase 6 adds projects, activities, staff (§7.5), assignments (§7.6), tasks (§7.7) and the own
+ * projects, assignments and tasks with progress (§7.3); W2 approved.
+ * Not yet: other /me/* endpoints, settings and the business endpoints of Phases 7–11.
  */
 
 use Ehf\Api\Http\Controllers\AccessController;
+use Ehf\Api\Http\Controllers\AssignmentController;
 use Ehf\Api\Http\Controllers\AuditController;
 use Ehf\Api\Http\Controllers\AuthController;
 use Ehf\Api\Http\Controllers\GovernanceController;
 use Ehf\Api\Http\Controllers\HealthController;
 use Ehf\Api\Http\Controllers\ProfileController;
+use Ehf\Api\Http\Controllers\ProjectController;
 use Ehf\Api\Http\Controllers\ProvisioningController;
+use Ehf\Api\Http\Controllers\SelfWorkController;
 use Ehf\Api\Http\Controllers\SystemController;
+use Ehf\Api\Http\Controllers\TaskController;
 use Ehf\Api\Http\Controllers\UserController;
 use Ehf\Api\Http\Controllers\VolunteerController;
 use Ehf\Api\Http\RouteAccess;
@@ -74,6 +80,42 @@ return static function (App $app): void {
         // Own profile (API §7.3; R12)
         $access($v3->get('/me/profile', [ProfileController::class, 'show']), 'self.profile.view');
         $access($v3->patch('/me/profile', [ProfileController::class, 'update']), 'self.profile.edit', 'volunteer.self_updated');
+
+        // Own projects, assignments and tasks (API §7.3; W2-13, W2-16, W2-20)
+        $access($v3->get('/me/projects', [SelfWorkController::class, 'projects']), 'self.projects.view');
+        $access($v3->get('/me/assignments', [SelfWorkController::class, 'assignments']), 'self.projects.view');
+        $access($v3->get('/me/tasks', [SelfWorkController::class, 'tasks']), 'self.tasks.view');
+        $access($v3->get('/me/tasks/{id:[0-9]+}', [SelfWorkController::class, 'task']), 'self.tasks.view');
+        $access($v3->post('/me/tasks/{id:[0-9]+}/progress', [SelfWorkController::class, 'progress']), 'self.tasks.progress', 'task.progress_updated');
+
+        // Projects, activities and staff (API §7.5; W2-1 – W2-6)
+        $access($v3->get('/projects', [ProjectController::class, 'list']), 'projects.browse');
+        $access($v3->post('/projects', [ProjectController::class, 'create']), 'projects.create', 'project.created', true);
+        $access($v3->get('/projects/{id:[0-9]+}', [ProjectController::class, 'show']), 'projects.view');
+        $access($v3->patch('/projects/{id:[0-9]+}', [ProjectController::class, 'update']), 'projects.edit', 'project.updated');
+        $access($v3->post('/projects/{id:[0-9]+}/status-changes', [ProjectController::class, 'changeStatus']), 'projects.status.change', 'project.status_changed');
+        $access($v3->get('/projects/{id:[0-9]+}/activities', [ProjectController::class, 'activities']), 'projects.view');
+        $access($v3->post('/projects/{id:[0-9]+}/activities', [ProjectController::class, 'addActivity']), 'project_activities.create', 'project.activity_created', true);
+        $access($v3->patch('/projects/{id:[0-9]+}/activities/{aid:[0-9]+}', [ProjectController::class, 'renameActivity']), 'project_activities.edit', 'project.activity_updated');
+        $access($v3->post('/projects/{id:[0-9]+}/activities/{aid:[0-9]+}/deactivate', [ProjectController::class, 'deactivateActivity']), 'project_activities.deactivate', 'project.activity_deactivated');
+        $access($v3->get('/projects/{id:[0-9]+}/staff', [ProjectController::class, 'staff']), 'projects.view');
+        $access($v3->post('/projects/{id:[0-9]+}/staff', [ProjectController::class, 'addStaff']), 'project_staff.add', 'project.staff_added', true);
+        $access($v3->delete('/projects/{id:[0-9]+}/staff/{sid:[0-9]+}', [ProjectController::class, 'removeStaff']), 'project_staff.remove', 'project.staff_removed');
+
+        // Assignments (API §7.6; W1, W2-7 – W2-10, W2-18)
+        $access($v3->get('/assignments', [AssignmentController::class, 'list']), 'assignments.browse');
+        $access($v3->post('/assignments', [AssignmentController::class, 'create']), 'assignments.create', 'assignment.created', true);
+        $access($v3->patch('/assignments/{id:[0-9]+}', [AssignmentController::class, 'update']), 'assignments.edit', 'assignment.updated');
+        $access($v3->post('/assignments/{id:[0-9]+}/end', [AssignmentController::class, 'end']), 'assignments.end', 'assignment.ended');
+
+        // Tasks (API §7.7; W2-11 – W2-18, W2-20)
+        $access($v3->get('/tasks', [TaskController::class, 'list']), 'tasks.browse');
+        $access($v3->post('/tasks', [TaskController::class, 'create']), 'tasks.create', 'task.created', true);
+        $access($v3->get('/tasks/{id:[0-9]+}', [TaskController::class, 'show']), 'tasks.view');
+        $access($v3->patch('/tasks/{id:[0-9]+}', [TaskController::class, 'update']), 'tasks.edit', 'task.updated');
+        $access($v3->get('/tasks/{id:[0-9]+}/events', [TaskController::class, 'events']), 'tasks.view');
+        $access($v3->post('/tasks/{id:[0-9]+}/assign', [TaskController::class, 'assign']), 'tasks.assign', 'task.assigned');
+        $access($v3->post('/tasks/{id:[0-9]+}/status-changes', [TaskController::class, 'changeStatus']), 'tasks.status.change', 'task.status_changed');
 
         // Volunteer records and confidential notes (API §7.4; W1, R6)
         $access($v3->get('/volunteers', [VolunteerController::class, 'list']), 'volunteers.browse');

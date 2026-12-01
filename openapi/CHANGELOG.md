@@ -3,6 +3,15 @@
 Contract changes per phase (API V1.3.1 §12). Additive changes bump the minor version;
 breaking changes need `/api/v4` and the project owner's approval.
 
+## 0.6.0 — Phase 6 (projects, assignments, tasks; W2 approved)
+- 28 operations: `/projects` (list, create, show, edit, status changes, activities, staff),
+  `/assignments` (list, create, edit, end), `/tasks` (list, create, show, edit, events, assign,
+  status changes), `GET /me/projects`, `/me/assignments`, `/me/tasks`, `/me/tasks/{id}`,
+  `POST /me/tasks/{id}/progress` (83 operations in total).
+- Schemas `Project`, `Assignment`, `Task`, `VolunteerTask`.
+- Operation descriptions record the approved W2 rules, including W2-8 (assignments only to active
+  projects, as API §7.6 states). The approved API text is unchanged.
+
 ## 0.5.0 — Phase 5 (volunteer records, provisioning, own profile)
 - 13 operations: `GET`/`POST /volunteers`, `GET`/`PATCH /volunteers/{id}`, `POST /volunteers/{id}/accept`,
   `POST /volunteers/{id}/status-changes`, `GET /volunteers/{id}/status-history`,
