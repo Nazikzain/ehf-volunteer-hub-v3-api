@@ -32,6 +32,7 @@ final class AuthenticationTest extends IntegrationTestCase
         self::assertArrayNotHasKey('accounts.view', $data['permissions']);
         self::assertSame([
             'basic' => true,
+            'confidential.decision_notes' => true, // R17
             'confidential.volunteer_notes' => true,
             'contact' => ['email', 'phone'],
             'sensitive' => ['address_line1', 'address_line2', 'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship', 'nationality', 'postcode', 'town'],

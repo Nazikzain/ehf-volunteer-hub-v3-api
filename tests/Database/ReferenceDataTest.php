@@ -93,6 +93,11 @@ final class ReferenceDataTest extends TestCase
         foreach (self::phase5()['role_permissions'] as $role => $codes) {
             $bundles[$role] = [...$bundles[$role], ...$codes];
         }
+        /** @var array<string, list<string>> $phase7 */
+        $phase7 = require \dirname(__DIR__, 2) . '/database/reference/phase7_decision_notes.php';
+        foreach ($phase7 as $role => $codes) {
+            $bundles[$role] = [...$bundles[$role], ...$codes];
+        }
 
         foreach ($bundles as $role => $codes) {
             $actual = array_column($this->db()->rows('SELECT permission_code FROM role_permissions WHERE role_code = ? ORDER BY permission_code', [$role]), 'permission_code');
@@ -100,7 +105,7 @@ final class ReferenceDataTest extends TestCase
             self::assertSame($codes, $actual, $role);
         }
 
-        self::assertSame(132, (int) $this->db()->scalar('SELECT COUNT(*) FROM role_permissions'), '120 from S01; R6 adds 10 for Full Admin, R13 adds 2 for Monitoring Admin.');
+        self::assertSame(134, (int) $this->db()->scalar('SELECT COUNT(*) FROM role_permissions'), '120 from S01; R6 adds 10 for Full Admin, R13 adds 2 for Monitoring Admin; R17 adds 2 for Full Admin.');
     }
 
     public function testBundlesRespectRoleBoundaries(): void
@@ -126,9 +131,9 @@ final class ReferenceDataTest extends TestCase
         self::assertSame(['full_admin'], array_column($db->rows("SELECT DISTINCT role_code FROM role_permissions WHERE permission_code LIKE 'fields.sensitive.%' OR permission_code LIKE 'confidential.%'"), 'role_code'));
         self::assertSame(8, (int) $db->scalar("SELECT COUNT(*) FROM role_permissions WHERE role_code = 'full_admin' AND permission_code LIKE 'fields.sensitive.%'"));
         self::assertSame(
-            ['confidential.volunteer_notes.create', 'confidential.volunteer_notes.view'],
+            ['confidential.decision_notes.create', 'confidential.decision_notes.view', 'confidential.volunteer_notes.create', 'confidential.volunteer_notes.view'],
             array_column($db->rows("SELECT permission_code FROM role_permissions WHERE permission_code LIKE 'confidential.%' ORDER BY permission_code"), 'permission_code'),
-            'Review and decision notes stay with R17.',
+            'R6 volunteer notes and R17 decision notes for Full Admin only; review notes deferred to Phase 9.',
         );
     }
 
@@ -152,7 +157,8 @@ final class ReferenceDataTest extends TestCase
             ['monitoring_admin', 'confidential.volunteer_notes.view'], // explicit grant only [A]
             ['monitoring_admin', 'fields.sensitive.postcode'], // explicit grant only [A]
             ['full_admin', 'confidential.review_notes.view'], // R17
-            ['full_admin', 'confidential.decision_notes.view'], // R17
+            ['monitoring_admin', 'confidential.decision_notes.view'], // explicit grant only (R17-2)
+            ['monitoring_admin', 'confidential.decision_notes.create'], // explicit grant only (R17-2)
             ['monitoring_admin', 'volunteers.view'],       // R14
             ['full_admin', 'reviews.create'],              // R4
             ['full_admin', 'settings.operational.edit'],   // S1
