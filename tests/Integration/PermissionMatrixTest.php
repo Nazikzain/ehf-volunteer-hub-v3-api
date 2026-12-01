@@ -10,7 +10,7 @@ use Ehf\Api\Tests\Support\TestSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Every endpoint (Phases 2–5) × every persona, against API V1.3.1 Appendix A (transcribed here, not
+ * Every endpoint (Phases 2–6) × every persona, against API V1.3.1 Appendix A (transcribed here, not
  * derived from the seeded bundles, so a wrong bundle fails this test).
  *
  * - Anonymous: public endpoints answer; every other endpoint is `401 unauthenticated`.
@@ -96,6 +96,34 @@ final class PermissionMatrixTest extends IntegrationTestCase
             'volunteer status history' => ['GET', '/api/v3/volunteers/999999/status-history', self::FA],
             'volunteer notes (R6)' => ['GET', '/api/v3/volunteers/999999/notes', self::FA],
             'add volunteer note (R6)' => ['POST', '/api/v3/volunteers/999999/notes', self::FA],
+            'own projects' => ['GET', '/api/v3/me/projects', self::V],
+            'own assignments' => ['GET', '/api/v3/me/assignments', self::V],
+            'own tasks' => ['GET', '/api/v3/me/tasks', self::V],
+            'own task' => ['GET', '/api/v3/me/tasks/999999', self::V],
+            'own task progress' => ['POST', '/api/v3/me/tasks/999999/progress', self::V],
+            'browse projects' => ['GET', '/api/v3/projects', self::FA],
+            'create project' => ['POST', '/api/v3/projects', self::FA],
+            'show project' => ['GET', '/api/v3/projects/999999', self::FA],
+            'edit project' => ['PATCH', '/api/v3/projects/999999', self::FA],
+            'change project status' => ['POST', '/api/v3/projects/999999/status-changes', self::FA],
+            'project activities' => ['GET', '/api/v3/projects/999999/activities', self::FA],
+            'add activity' => ['POST', '/api/v3/projects/999999/activities', self::FA],
+            'rename activity' => ['PATCH', '/api/v3/projects/999999/activities/999999', self::FA],
+            'deactivate activity' => ['POST', '/api/v3/projects/999999/activities/999999/deactivate', self::FA],
+            'project staff' => ['GET', '/api/v3/projects/999999/staff', self::FA],
+            'add project staff' => ['POST', '/api/v3/projects/999999/staff', self::FA],
+            'remove project staff' => ['DELETE', '/api/v3/projects/999999/staff/999999', self::FA],
+            'browse assignments' => ['GET', '/api/v3/assignments', self::FA],
+            'create assignment' => ['POST', '/api/v3/assignments', self::FA],
+            'edit assignment' => ['PATCH', '/api/v3/assignments/999999', self::FA],
+            'end assignment' => ['POST', '/api/v3/assignments/999999/end', self::FA],
+            'browse tasks' => ['GET', '/api/v3/tasks', self::FA],
+            'create task' => ['POST', '/api/v3/tasks', self::FA],
+            'show task' => ['GET', '/api/v3/tasks/999999', self::FA],
+            'edit task' => ['PATCH', '/api/v3/tasks/999999', self::FA],
+            'task events' => ['GET', '/api/v3/tasks/999999/events', self::FA],
+            'assign task' => ['POST', '/api/v3/tasks/999999/assign', self::FA],
+            'change task status' => ['POST', '/api/v3/tasks/999999/status-changes', self::FA],
             'security audit' => ['GET', '/api/v3/audit-logs/security', self::TM],
             'operational audit (R10: nobody)' => ['GET', '/api/v3/audit-logs/operational', []],
             'verify audit' => ['GET', '/api/v3/audit-logs/verify', self::TM],
