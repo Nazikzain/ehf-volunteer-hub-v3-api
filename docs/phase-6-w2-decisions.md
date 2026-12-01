@@ -526,7 +526,21 @@ All rows apply W2-6, W2-9, W2-14 and W2-16. Every PATCH and action request also 
 ## Implementation (Phase 6)
 
 Implemented on branch `phase-6-projects-tasks`; see CHANGELOG.md. No migration was needed: every
-value and table already existed (Phase 3).
+value, table and permission code already existed (Phases 3 and 5).
+
+Implementation choices inside the approved rules (existing API §4.3 codes only):
+
+| Situation | Response |
+|---|---|
+| A referenced volunteer, project or user in the body does not exist | `422 validation_failed` (detail `not_found`) |
+| Volunteer not accepted or active; assignee not actively assigned to the project | `409 not_eligible` |
+| Wrong project or task status for the operation; closing with open work (W2-3, W2-10) | `409 invalid_transition` (details give counts, never names) |
+| Own linked volunteer record (W2-18) | `403 forbidden`, audited as refused |
+| `project_id` sent on `PATCH /tasks/{id}` | `422 field_not_editable` |
+
+Reasons for project status changes and activity deactivation have no table column, so they are
+kept in the audit record. Task events record a reassignment as "Unassigned V-…" / "Assigned to V-…"
+plus the reason; volunteers never see these staff notes (W2-20).
 
 ## What approval enables
 

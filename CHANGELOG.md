@@ -1,5 +1,44 @@
 # Changelog
 
+## Phase 6 — Projects, assignments and tasks (awaiting approval)
+
+Implements API V1.3.1 §7.5, §7.6, §7.7 and the `/me` projects, assignments and tasks of §7.3,
+with W2 approved (W2-1 – W2-20; W2-8 active projects only; blocking rules, no cascades).
+See docs/phase-6-w2-decisions.md.
+
+### Added
+- 28 endpoints: projects (list, create, show, edit, status changes), activities (list, add,
+  rename, deactivate), staff (list, add, remove), assignments (list, create, edit, end), tasks
+  (list with `overdue` filter, create, show, edit, events, assign, status changes), and
+  `GET /me/projects`, `/me/assignments`, `/me/tasks`, `/me/tasks/{id}`, `POST /me/tasks/{id}/progress`.
+- Rules: W2-2/W2-12 transition tables (completed and cancelled final); W2-3 and W2-10 blocking
+  (`409 invalid_transition` with counts; nothing ends, cancels or reassigns automatically); W2-4
+  per-status permissions; W2-5 staff eligibility; W2-8 active projects only; W2-9 dates inside the
+  project; W2-11 overdue with the Europe/London date; W2-13 progress by the current assignee only;
+  W2-14 `project_id` fixed; W2-15/16 one active assignee with recorded reassignment; W2-18 no
+  assigning one's own linked volunteer record (`403`, audited).
+- Task events for create, edit, assign, unassign, progress and status changes; the volunteer's view
+  hides staff identities and staff notes (W2-20). Audit events of API Appendix A.
+- OpenAPI 0.6.0 (83 operations) with `Project`, `Assignment`, `Task`, `VolunteerTask` schemas.
+- Tests: permission matrix extended to 83 endpoints; project, assignment, task and self-service
+  suites (205 database and integration tests per engine).
+
+### No migration
+All statuses, tables and permission codes already existed (Phases 3 and 5).
+
+### Still pending
+AC-5 (automatic task status changes), R14 (Monitoring Admin browsing), R10 (operational audit
+view, so project and assignment status history is in the audit log but not viewable), W9, A11
+(the "task assigned" notification is not sent).
+
+### Remaining blockers for Phase 7
+1. Project-owner approval of Phase 6.
+2. Phase 7 decisions: W4 (task report rules and `reported_minutes`), A9 (file types, sizes, count,
+   storage), R17 (review and decision notes), W9 (one open report per task per volunteer), and
+   what happens to a former assignee's unsubmitted draft (W2-16 deferred it to Phase 7).
+3. Still open for real use: A3–A7, RS4, R7, A5, A11; read-only hosting checks (including private
+   file storage for A9).
+
 ## Phase 5 — Volunteer records, portal provisioning, own profile (awaiting approval)
 
 Implements API V1.3.1 §7.4, the provisioning part of §7.2 and `/me/profile` (§7.3) with the

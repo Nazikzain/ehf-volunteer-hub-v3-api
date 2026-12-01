@@ -55,6 +55,18 @@ Pending decisions are handled as described in [phase-4-decisions.md](phase-4-dec
 | Audit | `AuditLogger`: success records inside the action's transaction; refusals (route gate, guards, sign-in failures) recorded separately; SHA-256 hash chain checked by `GET /audit-logs/verify`; shortened IP addresses; no secrets or personal values in details |
 | Lost updates | `version` on account status actions and exception decisions (`409 stale_version`) |
 
+## Projects, assignments and tasks (Phase 6)
+
+See [phase-6-w2-decisions.md](phase-6-w2-decisions.md).
+
+| Topic | Implementation |
+|---|---|
+| Services | `ProjectService`, `AssignmentService`, `TaskService`; shared checks in `WorkGuards` (W1 eligibility, W2-18 own record) |
+| No cascades | Closing a project, ending an assignment or changing a volunteer's status never changes related records; blocking checks return `409 invalid_transition` with counts |
+| Concurrency | The project row is locked when assignments or tasks are created and when it changes status; the volunteer's assignment row is locked when a task is assigned and when the assignment ends; `version` on every edit and action |
+| Dates | "Today" is the Europe/London calendar date (`Infrastructure\Time\UkDate`), for overdue and for "not in the future" |
+| History | `task_events` for every task change; assignee, assignment and staff rows are never deleted |
+
 ## Volunteer data and field privacy (Phase 5)
 
 See [phase-5-decisions.md](phase-5-decisions.md).
@@ -114,6 +126,7 @@ These are technical defaults inside approved rules; none of them settles a pendi
 - Phase 4 added authentication, sessions, CSRF/Origin protection, the permission engine,
   governance and audit (see above).
 - Phase 5 added volunteer records, provisioning and the own profile (see above).
-- Still not implemented: the business workflows of Phases 6–11 and the endpoints blocked by
+- Phase 6 added projects, assignments and tasks (see above).
+- Still not implemented: the business workflows of Phases 7–11 and the endpoints blocked by
   pending decisions (phase-4-decisions.md, phase-5-decisions.md). PhpSpreadsheet, mPDF and PHPMailer (approved
   under A1) are added in the phase that first uses each.

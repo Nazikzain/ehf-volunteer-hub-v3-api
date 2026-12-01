@@ -5,13 +5,25 @@ The new, independent PHP backend for the Ethnic Health Forum Volunteer Hub V3: a
 
 | | |
 |---|---|
-| **Status** | **Phase 5 — volunteer records, portal provisioning and own profile** (on top of Phases 2–4). **Sign-in stays off until decisions A3–A7 are configured** ([docs/phase-4-decisions.md](docs/phase-4-decisions.md)); Phase 5 decisions in [docs/phase-5-decisions.md](docs/phase-5-decisions.md) |
+| **Status** | **Phase 6 — projects, assignments and tasks** (on top of Phases 2–5). **Sign-in stays off until decisions A3–A7 are configured** ([docs/phase-4-decisions.md](docs/phase-4-decisions.md)); Phase 5 decisions in [docs/phase-5-decisions.md](docs/phase-5-decisions.md); W2 in [docs/phase-6-w2-decisions.md](docs/phase-6-w2-decisions.md) |
 | **Specifications** | Backend API Architecture V1.3.1 (approved) · MySQL Database Architecture V1.4 · Workflow & Business Rules V1.4 · Final Architecture Decision Package |
-| **Approved decisions used** | **A1** Slim 4 + php-di, Phinx, PhpSpreadsheet, mPDF, PHPMailer · **A2** MySQL 8.0.16+ and MariaDB 10.6+ compatibility · **H1** Git/SSH deployment preferred, FTP with checksums otherwise; dependencies built in CI and shipped · **REC, D1–D5, AC-4** (Phase 3) · **W1, R6, R12, R13, R18, AC-6 Option 1** (Phase 5) |
+| **Approved decisions used** | **A1** Slim 4 + php-di, Phinx, PhpSpreadsheet, mPDF, PHPMailer · **A2** MySQL 8.0.16+ and MariaDB 10.6+ compatibility · **H1** Git/SSH deployment preferred, FTP with checksums otherwise; dependencies built in CI and shipped · **REC, D1–D5, AC-4** (Phase 3) · **W1, R6, R12, R13, R18, AC-6 Option 1** (Phase 5) · **W2** (Phase 6) |
 | **Frontend** | Separate repository `ehf-volunteer-hub-v3-frontend` |
 
 Nothing from the old backend, database, SQL, endpoints, authentication, configuration or secrets
 is reused (API §2.4).
+
+## What Phase 6 adds
+
+- Projects with activities and staff (API §7.5), volunteer assignments (§7.6) and tasks with
+  assignment, reassignment, status changes and history (§7.7), plus the volunteer's own projects,
+  assignments and tasks with progress updates (§7.3).
+- The approved W2 rules: status transitions, blocking instead of cascading (a project cannot close
+  with open work; an assignment cannot end while its volunteer holds open tasks), one assignee per
+  task, active projects only for assignments, UK-date overdue calculation, and no self-assignment
+  of one's own volunteer record.
+- Task history (`task_events`) for every change; audit records hold names and ids, never values.
+- OpenAPI 0.6.0 (83 operations) and project, assignment, task and self-service test suites.
 
 ## What Phase 5 adds
 
@@ -206,5 +218,5 @@ storage/logs/      private application logs (not committed)
 
 ## Phase boundary
 
-Phase 5 stops here. Projects, assignments and tasks (Phase 6) start only after approval.
+Phase 6 stops here. Task reports and private file storage (Phase 7) start only after approval.
 See the remaining blockers in [CHANGELOG.md](CHANGELOG.md).
